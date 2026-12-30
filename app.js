@@ -13,6 +13,10 @@ let HERO = LS.get('hero', '');
 let SOUND = LS.get('sound', true);
 let VOICE = LS.get('voice', true);
 let STREAK = LS.get('streak', { n: 0, day: '' });
+let GEMS = LS.get('gems', 0), SUIT = LS.get('suit', 'classic'), OWNED = LS.get('suits', ['classic']);
+let CODE_DONE = LS.get('code', []), BEST = LS.get('best', 0), LAB = LS.get('lab', LAB_EXAMPLES[2].code);
+function addGems(n) { if (!n) return; GEMS += n; LS.set('gems', GEMS); }
+const gemsWord = n => plural(n, ['кристалл', 'кристалла', 'кристаллов']);
 
 const dayStr = d => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 const today = () => dayStr(new Date());
@@ -80,9 +84,9 @@ const flame = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M
 const rocket = '<svg class="rocket" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3c6 6 8 14 6 24h-12c-2-10 0-18 6-24z" fill="#fff"/><path d="M20 3c6 6 8 14 6 24h-6z" fill="#dcd3ff"/><circle cx="20" cy="15" r="4" fill="#4cc9f0" stroke="#2a1458" stroke-width="1.5"/><path d="M14 22l-6 8 7-2zM26 22l6 8-7-2z" fill="#ff5fa2"/><path d="M16 28l4 9 4-9z" fill="#ffd23f"/></svg>';
 
 const HERO_NAME = { f: 'Вега', m: 'Орион' };
-function hero(mood = 'happy', size = 96, sex = HERO || 'f') {
+function hero(mood = 'happy', size = 96, sex = HERO || 'f', suit = SUIT) {
   // Взрослый космонавт в полный рост: шлем со стеклом, скафандр, рюкзак, ботинки.
-  const skin = '#f1c9a5', glove = '#6a5fa8';
+  const su = SUITS.find(x => x.id === suit) || SUITS[0], skin = '#f1c9a5', glove = su.glove;
   const hair = sex === 'f'
     ? '<path d="M39.5 23q-1-12 8.5-12t8.5 12v7q-2-3-2.5-8-5-3-12-1.5-.5 6-2.5 9.5z" fill="#5a3220"/>'
     : '<path d="M40.5 20.5q.5-9 7.5-9t7.5 9q-2.5-3.5-7.5-3.8-5 .3-7.5 3.8z" fill="#3b2a20"/>';
@@ -103,8 +107,8 @@ function hero(mood = 'happy', size = 96, sex = HERO || 'f') {
     ${L}
     <rect x="33" y="34" width="30" height="34" rx="9" fill="#f4f2ff"/><path d="M48 34h6a9 9 0 0 1 9 9v16a9 9 0 0 1-9 9h-6z" fill="#dcd5f7"/>
     <rect x="33" y="58" width="30" height="5" fill="#cfc6f5"/>
-    <rect x="41" y="42" width="14" height="10" rx="2" fill="#4cc9f0"/><circle cx="45" cy="47" r="1.6" fill="#ffd23f"/><circle cx="51" cy="47" r="1.6" fill="#ff5fa2"/>
-    <circle cx="37" cy="39" r="2.6" fill="#ff5fa2"/>
+    <rect x="41" y="42" width="14" height="10" rx="2" fill="${su.panel}"/><circle cx="45" cy="47" r="1.6" fill="#ffd23f"/><circle cx="51" cy="47" r="1.6" fill="#ff5fa2"/>
+    <circle cx="37" cy="39" r="2.6" fill="${su.badge}"/>
     ${R}
     <rect x="40" y="31" width="16" height="5" rx="2" fill="#cfc6f5"/>
     <circle cx="48" cy="20" r="15" fill="#f4f2ff"/><path d="M48 5a15 15 0 0 1 0 30 11 15 0 0 0 0-30z" fill="#dcd5f7"/>
@@ -213,11 +217,15 @@ function route() {
   const h = location.hash.slice(1);
   let m;
   if (h === 'games' || h === 'code' || h === 'me') return { v: h };
+  if (h === 'games-stihii') return { v: 'stihii' };
+  if (h === 'games-count') return { v: 'count' };
+  if (h === 'code-lab') return { v: 'lab' };
+  if ((m = h.match(/^code-(\d+)$/)) && LEVELS[m[1] - 1]) return { v: 'level', n: m[1] - 1 };
   if ((m = h.match(new RegExp(`^g([1-3])-(${SUBJ_RE})$`))) && topicsOf(m[2], m[1]).length) return { v: 'map', g: +m[1], s: m[2] };
   if ((m = h.match(new RegExp(`^g([1-3])-(${SUBJ_RE})-([a-z0-9]+)$`)))) { const t = topicById(m[2], m[1], m[3]); if (t) return { v: 'topic', g: +m[1], s: m[2], topic: t }; }
   return { v: 'home' };
 }
-const navOf = v => ({ home: 'learn', map: 'learn', topic: 'learn' }[v] || v);
+const navOf = v => ({ home: 'learn', map: 'learn', topic: 'learn', stihii: 'games', count: 'games', level: 'code', lab: 'code' }[v] || v);
 
 /* ---------- состояние ---------- */
 let S = { tab: 'explain', inp: '', streak: 0 };
@@ -239,8 +247,10 @@ function render() {
   const sn = streakNow();
   $('streak').innerHTML = `${flame}<b>${sn}</b>`;
   $('streak').title = `${sn} ${plural(sn, ['день', 'дня', 'дней'])} подряд`;
+  $('gems').innerHTML = `${gemIcon}<b>${GEMS}</b>`;
+  $('gems').title = `${GEMS} ${gemsWord(GEMS)}`;
   for (const b of document.querySelectorAll('#nav a')) b.setAttribute('aria-current', b.dataset.n === navOf(R.v) ? 'page' : 'false');
-  $('main').innerHTML = onb ? onboarding() : { home, map, topic, games, code, me }[R.v](R);
+  $('main').innerHTML = onb ? onboarding() : { home, map, topic, games, code, me, stihii, count: countGame, level, lab }[R.v](R);
   document.title = R.v === 'topic' ? `${R.topic.t} · Учиград` : 'Учиград';
 }
 
@@ -313,29 +323,168 @@ function taskView(train) {
     ? `<div class="opts${T.opts.some(o => o.length > 12) ? ' long' : ''}">${T.opts.map(o => `<button type="button" class="opt${locked && o === T.a ? ' right' : ''}" data-opt="${esc(o)}" ${locked ? 'disabled' : ''}>${esc(o)}</button>`).join('')}</div>`
     : `<div class="disp${S.inp ? '' : ' empty'}" aria-live="polite">${S.inp ? esc(S.inp) : '?'}</div>
        <div class="pad">${['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', 'ok'].map(k => `<button type="button" data-k="${k}" ${locked ? 'disabled' : ''} aria-label="${k === 'del' ? 'Стереть' : k === 'ok' ? 'Проверить' : k}" class="${k === 'ok' ? 'okk' : ''}">${k === 'del' ? '⌫' : k === 'ok' ? '✓' : k}</button>`).join('')}</div>`;
-  const fb = S.fb ? say(S.fb.ok ? 'cheer' : 'think', S.fb.text, S.fb.ok ? 'ok' : 'hint') : '';
+  const fb = S.fb ? say(S.fb.ok ? 'cheer' : 'think', S.fb.text + (S.fb.gem ? ` <span class="gemwin">${gemIcon}+${S.fb.gem}</span>` : ''), S.fb.ok ? 'ok' : 'hint') : '';
   const next = locked ? `<div class="go"><button class="btn" id="next" type="button">${!train && S.test.i === 9 ? 'Узнать результат' : 'Дальше'}</button></div>` : '';
   return `${head}<div class="q">${T.q}</div>${answer}${fb}${next}`;
 }
 
 function testResult() {
   const n = S.test.right, st = n >= 9 ? 3 : n >= 7 ? 2 : n >= 5 ? 1 : 0, mark = n >= 9 ? 5 : n >= 7 ? 4 : n >= 5 ? 3 : 2;
-  return `<div class="result">${hero(st ? 'cheer' : 'happy', 120)}<div class="bigst">${stars3(st)}</div><p class="score">${n} из 10</p><p>Оценка: <b>${mark}</b></p><p>${S.test.word || P['r' + st][0]}</p>
+  return `<div class="result">${hero(st ? 'cheer' : 'happy', 120)}<div class="bigst">${stars3(st)}</div><p class="score">${n} из 10</p><p>Оценка: <b>${mark}</b></p><p>${S.test.word || P['r' + st][0]}</p>${S.test.gems ? `<p class="gemwin big">${gemIcon} +${S.test.gems} ${gemsWord(S.test.gems)}</p>` : ''}
   <div class="go"><button class="btn" data-go="test" type="button">Ещё раз</button><button class="btn alt" data-go="train" type="button">В тренажёр</button></div></div>`;
 }
 
+/* ---------- игры ---------- */
 function games() {
-  return `<div class="soon">${hero('cheer', 130)}<h1>Игры</h1><p class="lead">Скоро здесь будут игры, которые мы придумаем вместе. Первой станет «Пять стихий»!</p></div>`;
+  return `<div class="hi">${hero('cheer', 96)}<div><h1>Игры</h1><p class="lead">Играй и собирай кристаллы. На них в разделе «Я» покупают скафандры.</p></div></div>
+  <div class="gcards">
+    <a class="gcard" href="#games-stihii" style="--c:#e8452c"><span class="gic">${ELEM.slice(0, 3).map(elemSvg).join('')}</span><b>Пять стихий</b><small>Наша собственная карточная игра. Сразись с роботом! За победу 5 кристаллов.</small></a>
+    <a class="gcard" href="#games-count" style="--c:#ffd23f"><span class="gic big">60</span><b>Быстрый счёт</b><small>Сколько примеров решишь за минуту? Рекорд: ${BEST}. За каждые 5 верных — кристалл.</small></a>
+  </div>`;
 }
+function stihii() {
+  const G = S.G || (S.G = stihiiNew());
+  const card = k => { const e = k && elemBy(k); return e ? `<div class="ecard" style="--c:${e.c}">${elemSvg(e)}<i>${e.n}</i></div>` : '<div class="ecard ph"></div>'; };
+  const pips = ELEM.map(e => `<div><div class="pips">${[0, 1, 2].map(i => `<i class="${i >= G.op[e.k] ? 'gone' : ''}" style="--c:${e.c}"></i>`).join('')}</div>${e.n}: ${G.op[e.k]}</div>`).join('');
+  const hand = ELEM.map(e => { const n = G.me[e.k]; return `<button type="button" class="ehand" data-el="${e.k}" ${!n || G.over ? 'disabled' : ''} aria-label="${e.n}, осталось ${n}" style="--c:${e.c}">${elemSvg(e)}<i>${e.n}</i><span class="cnt">×${n}</span></button>`; }).join('');
+  return `<a class="backl" href="#games">← Игры</a><h1>Пять стихий</h1>
+  <div class="felt">
+    <div class="srow"><span>Карты робота</span><b class="sc">Ты ${G.s[0]} : ${G.s[1]} Робот</b></div>
+    <div class="op">${pips}</div>
+    <div class="arena"><div class="slot">${card(G.po)}Робот</div><div class="vs">против</div><div class="slot">${card(G.pm)}Ты</div><p class="res">${G.msg}<small>${G.sub}</small></p></div>
+    <div class="srow"><span>Твои карты</span><span>${G.over ? 'Партия окончена' : `Раунд ${G.r + 1} из 15`}</span></div>
+    <div class="hand5">${hand}</div>
+    ${G.over ? '<div class="go"><button class="btn" id="gnew" type="button">Сыграть ещё</button></div>' : ''}
+  </div>
+  <details class="rules"><summary>Правила и кто кого бьёт</summary><p>У каждого все 15 карт: по 3 каждой стихии. Ты выбираешь карту, робот свою, и вы открываете их одновременно. Сильная стихия получает очко. Если победить той же стихией два раза подряд, будет 2 очка, а три раза — 3 очка. Сыгранная карта уходит насовсем. Игра идёт до 10 очков или 15 раундов.</p>
+  <div class="beats">${ELEM.map(e => `<div>${elemSvg(e)}<span><b>${e.n}</b> бьёт ${e.b.map(x => elemBy(x).acc).join(' и ')}</span></div>`).join('')}</div></details>`;
+}
+function playElem(k) {
+  const G = S.G, before = G.s.slice(), res = stihiiPlay(G, k);
+  if (G.s[0] > before[0]) beep(true); else if (G.s[1] > before[1]) beep(false);
+  if (res) {
+    const g = res === 'win' ? 5 : res === 'draw' ? 2 : 0; addGems(g);
+    G.sub = res === 'win' ? `Победа за тобой! +${g} ${gemsWord(g)}` : res === 'draw' ? `Ничья! +${g} ${gemsWord(g)}` : 'Робот выиграл. Сыграем ещё раз?';
+    if (res === 'win') confetti();
+    speak(res === 'win' ? `Победа! Робот повержен со счётом ${G.s[0]} ${G.s[1]}!` : res === 'draw' ? 'Ничья! Вы с роботом равны.' : 'Робот выиграл. Ничего, в следующий раз получится!', res === 'lose' ? 'calm' : 'cheer');
+  }
+  render();
+}
+
+let TIMER = 0;
+function countGame() {
+  const C = S.C, back = '<a class="backl" href="#games">← Игры</a><h1>Быстрый счёт</h1>';
+  if (!C) return `${back}${say('cheer', `У тебя есть одна минута. Решай примеры как можно быстрее! За каждые 5 верных ответов — кристалл. Твой рекорд: <b>${BEST}</b>.`)}<div class="go"><button class="btn" id="cgo" type="button">Старт!</button></div>`;
+  if (C.left <= 0) return `${back}<section class="card"><div class="result">${hero(C.ok ? 'cheer' : 'happy', 110)}<p class="score">${C.ok}</p><p>${C.rec ? 'Новый рекорд!' : `Рекорд: ${BEST}`}</p>${C.gems ? `<p class="gemwin big">${gemIcon} +${C.gems} ${gemsWord(C.gems)}</p>` : ''}<div class="go"><button class="btn" id="cgo" type="button">Ещё раз</button></div></div></section>`;
+  return `${back}<section class="card"><div class="meta"><span class="pill">Осталось <b id="cleft">${C.left}</b> сек</span> <span class="pill">Верно: <b>${C.ok}</b></span></div><div class="q">${big(C.t.q + ' = ?')}</div><div class="opts">${C.t.opts.map(o => `<button type="button" class="opt" data-cg="${o}">${o}</button>`).join('')}</div></section>`;
+}
+function startCount() {
+  clearInterval(TIMER);
+  S.C = { left: 60, ok: 0, t: countTask(GRADE || 1) };
+  const me = S;
+  TIMER = setInterval(() => {
+    if (S !== me || !S.C) { clearInterval(TIMER); return; }
+    S.C.left--;
+    if (S.C.left > 0) { const el = $('cleft'); if (el) el.textContent = S.C.left; return; }
+    clearInterval(TIMER);
+    const C = S.C; C.gems = Math.floor(C.ok / 5); addGems(C.gems);
+    if (C.ok > BEST) { BEST = C.ok; LS.set('best', BEST); C.rec = true; }
+    if (C.rec) confetti();
+    render();
+    speak(`Время вышло! Верных ответов: ${C.ok}. ${C.rec ? 'Это новый рекорд!' : ''}`, 'cheer');
+  }, 1000);
+  render();
+}
+function answerCount(o) {
+  const C = S.C; if (!C || C.left <= 0) return;
+  if (o === C.t.a) { C.ok++; beep(true); } else beep(false);
+  C.t = countTask(GRADE || 1);
+  render();
+}
+
+/* ---------- уроки программирования ---------- */
 function code() {
-  return `<div class="soon">${hero('think', 130)}<h1>Код</h1><p class="lead">Скоро здесь будут уроки программирования и Мастерская, где ты сама будешь делать игры.</p></div>`;
+  const done = CODE_DONE.length;
+  return `<div class="hi">${hero('think', 96)}<div><h1>Код</h1><p class="lead">Учись программировать: управляй ракетой командами. Пройдено ${done} из ${LEVELS.length} уроков.</p></div></div>
+  <div class="bar"><i style="width:${Math.round(done / LEVELS.length * 100)}%"></i></div>
+  <h2>Уроки</h2><div class="orbit">${LEVELS.map((L, i) => { const ok = CODE_DONE.includes(i); return `<a class="pl${ok ? ' done' : ''}" href="#code-${i + 1}" style="--c:${COLORS[i % COLORS.length]}"><span class="ball">${ok ? '✓' : i + 1}</span><span class="txt"><b>${L.t}</b></span></a>`; }).join('')}</div>
+  <h2>Мастерская</h2><a class="cont" href="#code-lab"><span><small>Настоящий код на JavaScript</small><b>Свои рисунки и игры</b></span><em>Открыть</em></a>`;
+}
+function level(R) {
+  const i = R.n, L = LEVELS[i];
+  if (S.prog === undefined) S.prog = L.pre || '';
+  const W = L.map[0].length, A = S.anim, busy = A && !A.done;
+  let [cx, cy] = A ? A.path[A.k] : [0, 0];
+  if (!A) L.map.forEach((row, j) => { const x = row.indexOf('R'); if (x >= 0) { cx = x; cy = j; } });
+  const seen = A ? A.path.slice(0, A.k + 1).map(p => p.join(',')) : [];
+  const cells = L.map.map((row, y) => [...row].map((c, x) => { const vis = seen.includes(x + ',' + y);
+    return `<div class="cell${vis ? ' seen' : ''}">${c === 'P' ? '<span class="pp"></span>' : ''}${c === '*' && !vis ? star(true) : ''}${c === '#' ? '<span class="ast"></span>' : ''}${x === cx && y === cy ? rocket : ''}</div>`; }).join('')).join('');
+  const lines = progCode(S.prog), size = progSize(S.prog);
+  const btns = ['↑', '↓', '←', '→'].map(m => `<button type="button" class="cmd" data-mv="${m}" aria-label="${MOVE_NAME[m]}" ${busy ? 'disabled' : ''}>${m}</button>`).join('')
+    + (L.loop ? ['2', '3', '4', '5'].map(n => `<button type="button" class="cmd loop" data-mv="${n}" ${busy ? 'disabled' : ''}>повтори ${n}</button>`).join('') + `<button type="button" class="cmd loop" data-mv="E" ${busy ? 'disabled' : ''}>конец }</button>` : '');
+  const next = S.lfb && S.lfb.ok ? (i + 1 < LEVELS.length ? `<div class="go"><a class="btn" href="#code-${i + 2}">Следующий урок</a></div>` : '<div class="go"><a class="btn" href="#code-lab">В Мастерскую</a></div>') : '';
+  return `<a class="backl" href="#code">← Уроки</a><h1 class="tt">${i + 1}. ${L.t}</h1>
+  ${say('think', L.learn)}
+  <div class="lvl"><div class="grid" style="--w:${W}">${cells}</div>
+  <div class="prog"><div class="ph2">Программа${L.max ? ` · команд ${size} из ${L.max}` : ''}</div><pre>${lines.length ? lines.map(esc).join('\n') : '// нажимай команды ниже'}</pre></div></div>
+  <div class="cmds">${btns}</div>
+  <div class="go"><button class="btn" id="run" type="button" ${busy ? 'disabled' : ''}>▶ Запуск</button><button class="btn alt" id="del" type="button" ${busy ? 'disabled' : ''}>⌫ Стереть</button><button class="btn alt" id="clr" type="button" ${busy ? 'disabled' : ''}>Очистить</button></div>
+  ${S.lfb ? say(S.lfb.ok ? 'cheer' : 'think', S.lfb.text, S.lfb.ok ? 'ok' : 'hint') : ''}${next}`;
+}
+const LEVEL_END = {
+  crash: 'Бум! Ракета врезалась в астероид. Найди ошибку в программе и запусти снова.',
+  out: 'Ракета вылетела за край поля. Проверь направления стрелок.',
+  stars: 'Планета достигнута, но собраны не все звёзды. Облети их все!',
+  miss: 'Команды кончились, а до планеты ещё не долетели. Добавь команды.'
+};
+function runProg() {
+  const i = route().n, L = LEVELS[i];
+  if (!S.prog) { S.lfb = { ok: false, text: 'Сначала добавь в программу команды.' }; render(); speak(S.lfb.text, 'think'); return; }
+  if (L.max && progSize(S.prog) > L.max) { S.lfb = { ok: false, text: `Слишком длинная программа: можно не больше ${L.max} команд. Попробуй цикл «повтори».` }; render(); speak(S.lfb.text, 'think'); return; }
+  const res = runLevel(L, S.prog), me = S;
+  S.lfb = null; S.anim = { path: res.path, k: 0, done: false };
+  render();
+  const step = () => {
+    if (S !== me) return;
+    if (S.anim.k < res.path.length - 1) { S.anim.k++; render(); setTimeout(step, 380); return; }
+    S.anim.done = true;
+    if (res.end === 'ok') {
+      const first = !CODE_DONE.includes(i);
+      if (first) { CODE_DONE.push(i); LS.set('code', CODE_DONE); addGems(3); }
+      S.lfb = { ok: true, text: `Ура! Ракета долетела, программа работает!${first ? ` <span class="gemwin">${gemIcon}+3</span>` : ''}` };
+      beep(true); confetti();
+    } else { S.lfb = { ok: false, text: LEVEL_END[res.end] }; beep(false); }
+    render(); speak(S.lfb.text, res.end === 'ok' ? 'cheer' : 'think');
+  };
+  setTimeout(step, 380);
+}
+function editProg(c) {
+  if (S.anim && !S.anim.done) return;
+  S.anim = null; S.lfb = null;
+  if (c === 'del') S.prog = S.prog.slice(0, -1);
+  else if (c === 'clr') S.prog = '';
+  else if (S.prog.length < 40) S.prog += c;
+  render();
+}
+function lab() {
+  return `<a class="backl" href="#code">← Код</a><h1>Мастерская</h1>
+  <p class="lead">Здесь пишут настоящий код на языке JavaScript. Выбери пример, поменяй числа и цвета и нажми «Запустить».</p>
+  <div class="go">${LAB_EXAMPLES.map((e, i) => `<button type="button" class="btn alt" data-ex="${i}">${e.n}</button>`).join('')}</div>
+  <textarea id="labcode" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Код">${esc(LAB)}</textarea>
+  <div class="go"><button class="btn" id="labrun" type="button">▶ Запустить</button></div>
+  ${S.labRun ? `<iframe class="labout" sandbox="allow-scripts" title="Что получилось" srcdoc="${esc(labPage(LAB))}"></iframe>` : ''}
+  <details class="rules"><summary>Команды Мастерской</summary><p><b>фон(цвет)</b> — закрасить всё поле<br><b>круг(x, y, радиус, цвет)</b><br><b>квадрат(x, y, ширина, высота, цвет)</b><br><b>линия(x1, y1, x2, y2, цвет)</b><br><b>текст('слова', x, y, цвет, размер)</b><br><b>случайное(от, до)</b> — случайное число<br><b>расстояние(x1, y1, x2, y2)</b> — расстояние между точками<br><b>каждыйКадр(function () { … })</b> — повторять много раз в секунду, для анимаций и игр<br><b>нажатие(function (x, y) { … })</b> — что делать, когда нажали на поле</p><p>Поле размером 400 на 400 точек: x идёт вправо, y — вниз. Цвета пишут так: 'red', 'yellow' или '#ffd23f'.</p></details>`;
 }
 function me() {
   const sn = streakNow(), total = allStars();
   return `<div class="hi">${hero('happy', 96)}<div><h1>Я</h1><p class="lead">Твои успехи и настройки</p></div></div>
-  <div class="stats"><div><b>${star(true)} ${total}</b><small>${plural(total, ['звезда', 'звезды', 'звёзд'])}</small></div><div><b>${flame} ${sn}</b><small>${plural(sn, ['день', 'дня', 'дней'])} подряд</small></div><div><b>${Object.values(STARS).filter(v => v === 3).length}</b><small>тем на 3 звезды</small></div></div>
+  <div class="stats"><div><b>${star(true)} ${total}</b><small>${plural(total, ['звезда', 'звезды', 'звёзд'])}</small></div><div><b>${flame} ${sn}</b><small>${plural(sn, ['день', 'дня', 'дней'])} подряд</small></div><div><b>${Object.values(STARS).filter(v => v === 3).length}</b><small>тем на 3 звезды</small></div><div><b>${gemIcon} ${GEMS}</b><small>${gemsWord(GEMS)}</small></div></div>
   <h2>Мой космонавт</h2>
   <div class="heroes small2">${['f', 'm'].map(x => `<button type="button" class="herobtn${x === HERO ? ' sel' : ''}" data-hero="${x}" aria-pressed="${x === HERO}">${hero('happy', 90, x)}<b>${HERO_NAME[x]}</b></button>`).join('')}</div>
+  <h2>Магазин скафандров</h2>
+  <p class="small">Кристаллы дают за верные ответы, проверочные, игры и уроки кода.</p>
+  <div class="shop">${SUITS.map(x => { const own = OWNED.includes(x.id), on = SUIT === x.id;
+    return `<div class="item${on ? ' sel' : ''}">${hero('happy', 80, HERO || 'f', x.id)}<b>${x.n}</b>${on ? '<small>Надет</small>' : own ? `<button class="btn alt" type="button" data-wear="${x.id}">Надеть</button>` : `<button class="btn" type="button" data-buy="${x.id}" ${GEMS < x.price ? 'disabled' : ''} aria-label="Купить за ${x.price} ${gemsWord(x.price)}">${gemIcon} ${x.price}</button>`}</div>`; }).join('')}</div>
   <h2>Мой класс</h2>
   <div class="grades small3">${[1, 2, 3].map(g => `<button type="button" class="grade${g === GRADE ? ' sel' : ''}" data-grade="${g}" aria-pressed="${g === GRADE}"><b>${g}</b><small>класс</small></button>`).join('')}</div>
   <h2>Настройки</h2>
@@ -383,7 +532,7 @@ function check(val) {
   if (ok) { beep(true); confetti(); markActive(); }
   else beep(false);
   if (train) {
-    if (ok) { S.streak++; S.fb = { ok: true, text: STREAK_LINE[S.streak] || phrase('praise', P.praise) }; S.done = true; }
+    if (ok) { S.streak++; S.fb = { ok: true, text: STREAK_LINE[S.streak] || phrase('praise', P.praise), gem: 1 }; S.done = true; addGems(1); }
     else { S.tries++; S.streak = 0; S.inp = ''; if (S.tries === 1) S.fb = { ok: false, text: `${phrase('miss1', P.miss1)} Подсказка: ${T.hint} ${phrase('again', P.again)}` }; else { S.fb = { ok: false, text: `${phrase('miss2', P.miss2)} Правильный ответ: <b>${esc(T.a)}</b>. ${T.hint}` }; S.done = true; } }
   } else {
     if (ok) S.test.right++;
@@ -398,7 +547,7 @@ function goNext() {
   if (S.tab === 'train') newTask();
   else {
     S.test.i++; S.fb = null; S.done = false; S.inp = '';
-    if (S.test.i >= 10) { const R = route(), n = S.test.right; const st = n >= 9 ? 3 : n >= 7 ? 2 : n >= 5 ? 1 : 0; saveStars(tid(R.s, R.g, R.topic), st); if (n >= 7) confetti(); S.test.word = phrase('r' + st, P['r' + st]); speak(`${n} из 10! ${S.test.word}`, st >= 2 ? 'cheer' : 'calm'); }
+    if (S.test.i >= 10) { const R = route(), n = S.test.right; const st = n >= 9 ? 3 : n >= 7 ? 2 : n >= 5 ? 1 : 0; const id = tid(R.s, R.g, R.topic), was = STARS[id] || 0; S.test.gems = st * 2 + (st === 3 && was < 3 ? 10 : 0); addGems(S.test.gems); saveStars(id, st); if (n >= 7) confetti(); S.test.word = phrase('r' + st, P['r' + st]); speak(`${n} из 10! ${S.test.word}`, st >= 2 ? 'cheer' : 'calm'); }
   }
   render();
   if (S.tab === 'train' || S.test.i < 10) speakTask();
@@ -431,6 +580,21 @@ $('main').addEventListener('click', e => {
     return;
   }
   if (b.dataset.grade) { GRADE = +b.dataset.grade; LS.set('grade', GRADE); if (location.hash && location.hash !== '#me') location.hash = ''; render(); return; }
+  if (b.dataset.el) { playElem(b.dataset.el); return; }
+  if (b.id === 'gnew') { S.G = stihiiNew(); render(); return; }
+  if (b.id === 'cgo') { startCount(); speak('Поехали!', 'cheer'); return; }
+  if (b.dataset.cg) { answerCount(b.dataset.cg); return; }
+  if (b.dataset.mv) { editProg(b.dataset.mv); return; }
+  if (b.id === 'del' || b.id === 'clr') { editProg(b.id); return; }
+  if (b.id === 'run') { runProg(); return; }
+  if (b.dataset.ex) { LAB = LAB_EXAMPLES[b.dataset.ex].code; LS.set('lab', LAB); S.labRun = true; render(); return; }
+  if (b.id === 'labrun') { const t = $('labcode'); if (t) { LAB = t.value; LS.set('lab', LAB); } S.labRun = true; render(); return; }
+  if (b.dataset.buy) {
+    const x = SUITS.find(y => y.id === b.dataset.buy);
+    if (x && GEMS >= x.price && !OWNED.includes(x.id)) { GEMS -= x.price; LS.set('gems', GEMS); OWNED.push(x.id); LS.set('suits', OWNED); SUIT = x.id; LS.set('suit', SUIT); confetti(); render(); speak(`Ура! Новый скафандр: ${x.n.toLowerCase()}!`, 'cheer'); }
+    return;
+  }
+  if (b.dataset.wear) { SUIT = b.dataset.wear; LS.set('suit', SUIT); render(); return; }
   if (b.dataset.tab) setTab(b.dataset.tab);
   else if (b.dataset.go) setTab(b.dataset.go);
   else if (b.dataset.opt !== undefined) check(b.dataset.opt);
@@ -443,6 +607,9 @@ $('main').addEventListener('click', e => {
   else if (b.id === 'resetyes') { STARS = {}; LS.set('stars', STARS); LS.set('last', ''); if (progressDoc) progressDoc.set({ stars: {} }).catch(() => { }); S.confirm = false; render(); }
 });
 
+// код в Мастерской сохраняется, пока его пишут
+$('main').addEventListener('input', e => { if (e.target.id === 'labcode') { LAB = e.target.value; LS.set('lab', LAB); } });
+
 addEventListener('keydown', e => {
   if (route().v !== 'topic' || S.tab === 'explain' || e.ctrlKey || e.metaKey || e.altKey) return;
   if (S.done && e.key === 'Enter') { e.preventDefault(); goNext(); return; }
@@ -453,10 +620,12 @@ addEventListener('keydown', e => {
 
 addEventListener('hashchange', () => {
   if (HAS_TTS) try { speechSynthesis.cancel(); } catch (e) { }
+  clearInterval(TIMER);
   S = { tab: 'explain', inp: '', streak: 0 };
   if (route().v === 'topic') LS.set('last', location.hash.slice(1));
   render(); scrollTo(0, 0);
   if (route().v === 'topic') speakExplain();
+  if (route().v === 'level') speak(LEVELS[route().n].learn, 'explain');
 });
 
 const start = d => { if (d && d.h === location.hash && d.S) S = d.S; if (route().v === 'topic') LS.set('last', location.hash.slice(1)); render(); };

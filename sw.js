@@ -1,7 +1,7 @@
 // Работа без интернета: файлы приложения сохраняются на устройстве.
 // При изменении любого файла приложения увеличь номер версии.
-const CACHE = 'uchigrad-v7';
-const FILES = ['./', 'index.html', 'app.js', 'math.js', 'math2.js', 'kit.js', 'rus.js', 'world.js', 'read.js', 'eng.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
+const CACHE = 'uchigrad-v8';
+const FILES = ['./', 'index.html', 'app.js', 'math.js', 'math2.js', 'kit.js', 'rus.js', 'world.js', 'read.js', 'eng.js', 'fun.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));

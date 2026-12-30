@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Учиград</title>
-<meta name="claude:search" content="Учиград — космическое учебное приложение для младших школьников. Математика (Моро и Петерсон), русский язык, окружающий мир, литературное чтение и английский для 1–3 классов по российской программе; темы показаны планетами на карте галактики, в каждой есть объяснение, тренажёр и проверочная со звёздами. Помогает космонавт на выбор: девочка Вега или мальчик Орион, за правильные ответы конфетти. Похоже на Duolingo или Учи.ру в стиле космоса.">
+<meta name="claude:search" content="Учиград — космическое учебное приложение для младших школьников. Математика (Моро и Петерсон), русский язык, окружающий мир, литературное чтение и английский для 1–3 классов по российской программе; темы показаны планетами на карте галактики, в каждой есть объяснение, тренажёр и проверочная со звёздами. Помогает космонавт на выбор: девочка Вега или мальчик Орион, за правильные ответы конфетти и кристаллы, на которые покупают скафандры. Есть игры (карточная «Пять стихий» против робота и «Быстрый счёт»), уроки программирования с ракетой на поле и Мастерская для своего кода на JavaScript. Похоже на Duolingo или Учи.ру в стиле космоса.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/icon-192.png">
@@ -145,7 +145,7 @@ button.backl{background:none;border:0;cursor:pointer;font-size:16px;margin-top:1
 .bigst .s3 .st{width:56px;height:56px}
 .score{font-size:44px;font-weight:900;margin:6px 0 0}
 /* я */
-.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
 .stats div{background:var(--glass);border-radius:20px;padding:14px;text-align:center}
 .stats b{display:flex;justify-content:center;align-items:center;gap:6px;font-size:26px;font-weight:900}
 .stats .st,.stats .ic{width:26px;height:26px}
@@ -191,6 +191,51 @@ nav a[aria-current=page]{color:var(--y);background:rgba(255,210,63,.1)}
 .table2{display:flex;gap:40px;font-weight:800;font-size:18px;flex-wrap:wrap}
 .units{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;font-size:19px}
 .units div{background:rgba(76,201,240,.18);border-radius:12px;padding:10px 14px}
+.gemwin{display:inline-flex;align-items:center;gap:4px;font-weight:900;color:#1d7fa6}.gemwin.big{font-size:20px}
+a.btn{display:inline-flex;align-items:center;text-decoration:none}
+.btn:disabled{opacity:.45;cursor:default}
+.gcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+.gcard{display:flex;flex-direction:column;gap:6px;padding:18px;border-radius:22px;background:var(--glass2);color:inherit;text-decoration:none;border:3px solid transparent}
+.gcard:hover{border-color:var(--c)}.gcard b{font-size:22px}.gcard small{color:var(--soft);font-weight:700;font-size:15px}
+.gic{display:flex;gap:6px;height:50px;align-items:center}.gic svg{width:44px;height:44px}.gic.big{font:900 42px Nunito,sans-serif;color:var(--c)}
+.felt{background:var(--glass);border-radius:24px;padding:clamp(12px,3vw,24px);display:grid;gap:14px}
+.srow{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;font-weight:800;color:var(--soft)}
+.sc{color:#fff;font-size:22px}
+.op{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;text-align:center;font-size:13px;color:var(--soft);font-weight:700}
+.pips{display:flex;gap:3px;justify-content:center;margin-bottom:4px}.pips i{width:14px;height:20px;border-radius:4px;background:var(--c)}.pips i.gone{background:none;border:2px dashed rgba(255,255,255,.3)}
+.arena{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;background:rgba(0,0,0,.22);border-radius:18px;padding:14px;text-align:center}
+.slot{display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:800;color:var(--soft)}
+.vs{font-weight:900;color:var(--soft)}
+.res{grid-column:1/-1;margin:0;font-weight:800;min-height:2.6em}.res small{display:block;font-weight:700;color:var(--soft)}
+.ecard{width:min(96px,100%);aspect-ratio:5/7;background:#fffdf8;border:3px solid var(--c);border-radius:12px;display:grid;grid-template-rows:1fr auto;place-items:center;padding:8% 4%;color:#2a2238}
+.ecard svg,.ehand svg{width:62%;height:auto}.ecard i,.ehand i{font-style:normal;font-weight:800;font-size:clamp(11px,2.6vw,14px)}
+.ecard.ph{background:none;border:2px dashed rgba(255,255,255,.3)}
+.hand5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.ehand{position:relative;aspect-ratio:5/7;background:#fffdf8;border:3px solid var(--c);border-radius:12px;display:grid;grid-template-rows:1fr auto;place-items:center;padding:10% 4%;color:#2a2238;cursor:pointer;box-shadow:0 4px 0 rgba(0,0,0,.3);font:inherit}
+.ehand:disabled{opacity:.35;cursor:default}.ehand:not(:disabled):hover{transform:translateY(-4px)}
+.cnt{position:absolute;right:-6px;top:-8px;background:var(--y);color:var(--cink);border-radius:99px;min-width:28px;height:28px;display:grid;place-items:center;font-weight:900;font-size:14px}
+.rules{margin-top:16px;background:var(--glass);border-radius:18px;padding:12px 16px}.rules summary{font-weight:900;cursor:pointer;min-height:32px}
+.beats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}.beats div{display:flex;gap:8px;align-items:center}.beats svg{width:36px;height:36px;flex:none}
+.lvl{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start;margin:12px 0}
+.grid{display:grid;grid-template-columns:repeat(var(--w),minmax(0,1fr));gap:4px;width:min(100%,calc(var(--w) * 64px));flex:none}
+.cell{aspect-ratio:1;border-radius:10px;background:var(--glass2);display:grid;place-items:center;position:relative}
+.cell.seen{background:rgba(76,201,240,.3)}
+.cell .rocket{position:absolute;inset:12%;width:76%;height:76%;transform:none}
+.cell .st{width:55%;height:55%}
+.pp{width:72%;height:72%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0,#7bd389 30%,#2e7d4f)}
+.ast{width:64%;height:64%;border-radius:40% 55% 45% 50%;background:#8a7f9e;box-shadow:inset -4px -4px 0 #5c5470}
+.prog{flex:1 1 220px;background:#0e0830;border-radius:16px;padding:12px 14px;min-height:120px}
+.prog .ph2{font-weight:800;color:var(--soft);font-size:14px;margin-bottom:6px}
+.prog pre{margin:0;font:700 16px/1.5 ui-monospace,Menlo,monospace;color:#7bd389;white-space:pre-wrap}
+.cmds{display:flex;flex-wrap:wrap;gap:8px}
+.cmd{min-width:60px;min-height:56px;border-radius:16px;border:0;background:#fff;color:var(--cink);font:900 24px Nunito,sans-serif;cursor:pointer;box-shadow:0 4px 0 #b9aee6}
+.cmd.loop{font-size:16px;padding:0 14px;background:var(--y);box-shadow:0 4px 0 #c99a00}.cmd:disabled{opacity:.5}
+#labcode{width:100%;min-height:240px;border-radius:16px;border:0;padding:14px;font:600 15px/1.5 ui-monospace,Menlo,monospace;background:#0e0830;color:#e9e5fb;margin:12px 0 0;resize:vertical}
+.labout{width:min(100%,400px);aspect-ratio:1;border:0;border-radius:16px;display:block;margin:12px 0}
+.shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+.item{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px;border-radius:20px;background:var(--glass);text-align:center}
+.item.sel{outline:3px solid var(--y)}.item small{color:var(--soft);font-weight:800;min-height:40px;display:grid;place-items:center}
+.item .btn{min-height:40px;padding:0 14px;font-size:15px;display:inline-flex;align-items:center;gap:4px}
 .col{font:900 26px/1.3 ui-monospace,Menlo,monospace;background:rgba(255,210,63,.25);border-radius:14px;padding:12px 20px;display:inline-block}
 </style>
 </head>
@@ -199,6 +244,7 @@ nav a[aria-current=page]{color:var(--y);background:rgba(255,210,63,.1)}
   <a class="brand" href="#"><i></i>Учиград</a>
   <span class="chip" id="streak"></span>
   <span class="chip" id="stars"></span>
+  <span class="chip" id="gems"></span>
 </header>
 <main id="main"><h1>Учиград</h1><p class="lead">Загружаю…</p></main>
 <nav id="nav" aria-label="Меню">
@@ -214,6 +260,7 @@ nav a[aria-current=page]{color:var(--y);background:rgba(255,210,63,.1)}
 <script src="world.js"></script>
 <script src="read.js"></script>
 <script src="eng.js"></script>
+<script src="fun.js"></script>
 <script src="app.js"></script>
 <script>if ('serviceWorker' in navigator && !/claude\.ai|claudeusercontent/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </body>
