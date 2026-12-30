@@ -1,6 +1,6 @@
 // Работа без интернета: файлы приложения сохраняются на устройстве.
 // При изменении любого файла приложения увеличь номер версии.
-const CACHE = 'uchigrad-v5';
+const CACHE = 'uchigrad-v6';
 const FILES = ['./', 'index.html', 'app.js', 'math.js', 'math2.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));

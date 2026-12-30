@@ -171,7 +171,8 @@ function speak(html, mood = 'calm') {
     const v = pickVoice(HERO), exact = v && (HERO === 'f' ? FEM : MAL).test(v.name);
     // если подходящего голоса нет, один и тот же голос делаем выше для Веги и ниже для Ориона
     const base = HERO === 'f' ? (exact ? 1.1 : 1.45) : (exact ? 0.95 : 0.62);
-    const [mp, mr] = MOOD[mood] || MOOD.calm;
+    let [mp, mr] = MOOD[mood] || MOOD.calm;
+    if (mood === 'cheer') { const k = Math.min(S.streak || 0, 6); mp += k * 0.02; mr += k * 0.01; }
     const parts = toSpeech(html).match(/[^.!?]+[.!?…]*/g) || [];
     parts.forEach((txt, i) => {
       txt = txt.trim();
@@ -188,8 +189,8 @@ function speak(html, mood = 'calm') {
     });
   } catch (e) { }
 }
-const speakTask = () => { const T = curTask(); if (T) speak(T.q, 'ask'); };
-const speakExplain = () => { const t = route().topic; if (t) speak(`${t.t}! Давай разберёмся. ${t.ex}`, 'explain'); };
+const speakTask = () => { const T = curTask(); if (T) speak((Math.random() < .4 ? phrase('ask', P.ask) + ' ' : '') + T.q, 'ask'); };
+const speakExplain = () => { const t = route().topic; if (t) speak(`${t.t}! ${phrase('explain', P.explain)} ${t.ex}`, 'explain'); };
 
 /* ---------- маршруты ---------- */
 function route() {
@@ -300,11 +301,9 @@ function taskView(train) {
   return `${head}<div class="q">${T.q}</div>${answer}${fb}${next}`;
 }
 
-const RESULT_WORDS = ['Ничего страшного! Загляни в тренажёр, и в следующий раз получится лучше.', 'Неплохо! Ещё немного тренировки, и будет отлично.', 'Хорошо! Почти всё получилось.', 'Ура! Ты знаешь эту тему на отлично!'];
 function testResult() {
   const n = S.test.right, st = n >= 9 ? 3 : n >= 7 ? 2 : n >= 5 ? 1 : 0, mark = n >= 9 ? 5 : n >= 7 ? 4 : n >= 5 ? 3 : 2;
-  const words = RESULT_WORDS;
-  return `<div class="result">${hero(st ? 'cheer' : 'happy', 120)}<div class="bigst">${stars3(st)}</div><p class="score">${n} из 10</p><p>Оценка: <b>${mark}</b></p><p>${words[st]}</p>
+  return `<div class="result">${hero(st ? 'cheer' : 'happy', 120)}<div class="bigst">${stars3(st)}</div><p class="score">${n} из 10</p><p>Оценка: <b>${mark}</b></p><p>${S.test.word || P['r' + st][0]}</p>
   <div class="go"><button class="btn" data-go="test" type="button">Ещё раз</button><button class="btn alt" data-go="train" type="button">В тренажёр</button></div></div>`;
 }
 
@@ -330,20 +329,46 @@ function me() {
     : `<button type="button" class="row" id="reset"><span>Начать заново</span><em>стереть звёзды</em></button>`}`;
 }
 
+/* ---------- фразы космонавта: каждая звучит снова только после всех остальных ---------- */
+const BAGS = {}, LASTP = {};
+function phrase(name, list) {
+  let b = BAGS[name];
+  if (!b || !b.length) {
+    b = BAGS[name] = list.slice();
+    for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; }
+    if (b.length > 1 && b[b.length - 1] === LASTP[name]) [b[0], b[b.length - 1]] = [b[b.length - 1], b[0]];
+  }
+  return (LASTP[name] = b.pop());
+}
+const P = {
+  praise: ['Верно! Ты молодец!', 'Правильно! Летим дальше!', 'Отлично! Так держать!', 'Ура, верно!', 'Вот это да! Правильно!', 'Супер! Ты настоящий космонавт!', 'Точно в цель!', 'Здорово! Ещё одна звезда на нашем пути!', 'Блестяще! Так и надо!', 'Да! Ракета набирает скорость!', 'Великолепно! Центр управления доволен!', 'Есть! Абсолютно верно!', 'Космос! Это правильный ответ!', 'Браво, командир!', 'Ого! Вот это ответ!', 'Прекрасно! Двигатели на полную мощность!', 'Верно! С тобой можно лететь хоть на Марс!', 'Круто! Вот это скорость мысли!', 'Правильно! Даже звёзды аплодируют!', 'Ответ принят! Всё правильно!'],
+  short: ['Верно!', 'Правильно!', 'Отлично!', 'Точно!', 'Супер!', 'Есть!', 'Да!', 'Браво!', 'Здорово!', 'В цель!'],
+  miss1: ['Почти!', 'Чуть-чуть не так.', 'Хорошая попытка!', 'Не беда!', 'Ой, не совсем.', 'Давай подумаем вместе.', 'Близко, но не то.', 'Ничего, бывает.', 'Стоп, давай проверим.', 'Хм, почти получилось.'],
+  again: ['Попробуй ещё раз!', 'Давай ещё разок!', 'У тебя получится!', 'Ещё одна попытка!', 'Я в тебя верю!', 'Смелее, пробуй снова!'],
+  miss2: ['Ничего страшного!', 'Не расстраивайся!', 'Это было непросто.', 'Запомним этот пример.', 'Бывает и такое!', 'Ничего, разберёмся!'],
+  testno: ['Не совсем. Правильный ответ', 'Мимо. Правильно будет', 'Ошибочка. Ответ', 'Не то. Правильно'],
+  explain: ['Давай разберёмся.', 'Слушай внимательно!', 'Сейчас всё объясню.', 'Полетели изучать новую тему!', 'Это интересная тема!', 'Готовься, сейчас будет интересно!'],
+  ask: ['Внимание, вопрос!', 'Следующее задание!', 'А вот такое?', 'Новая задача!', 'Попробуй вот это!', 'Посмотрим, как ты справишься!'],
+  hello: ['Привет! Теперь с тобой полечу я, NAME!', 'Привет! Я NAME, полетели вместе!', 'Ура! Теперь твой космонавт — NAME!'],
+  r0: ['Ничего страшного! Загляни в тренажёр, и в следующий раз получится лучше.', 'Не сдаёмся! Потренируемся и попробуем снова.', 'Каждый космонавт сначала тренируется. Давай ещё!'],
+  r1: ['Неплохо! Ещё немного тренировки, и будет отлично.', 'Хорошее начало! Дальше будет ещё лучше.', 'Одна звезда уже наша! Идём за второй.'],
+  r2: ['Хорошо! Почти всё получилось.', 'Две звезды! Почти идеально!', 'Отличный полёт! Чуть-чуть до трёх звёзд.'],
+  r3: ['Ура! Ты знаешь эту тему на отлично!', 'Три звезды! Идеальная посадка!', 'Невероятно! Эта планета покорена!']
+};
+const STREAK_LINE = { 3: 'Три подряд! Ты в ударе!', 5: 'Пять подряд без ошибок! Это рекорд дня!', 7: 'Семь подряд! Ракета летит к звёздам!', 10: 'Десять подряд! Ты супер-космонавт!', 15: 'Пятнадцать подряд! Такого в нашей галактике ещё не было!' };
+
 /* ---------- ответы ---------- */
-const PRAISE = ['Верно! Ты молодец!', 'Правильно! Летим дальше!', 'Отлично! Так держать!', 'Ура, верно!', 'Вот это да! Правильно!', 'Супер! Ты настоящий космонавт!', 'Точно в цель! Отлично!', 'Здорово! Ещё одна звезда на нашем пути!', 'Блестяще! Так и надо!', 'Да! Ракета набирает скорость!'];
-const PRAISE_SHORT = ['Верно!', 'Правильно!', 'Отлично!', 'Точно!', 'Супер!'];
 function check(val) {
   const train = S.tab === 'train', T = curTask();
   const ok = val.trim().replace(/\s+/g, '') === T.a;
   if (ok) { beep(true); confetti(); markActive(); }
   else beep(false);
   if (train) {
-    if (ok) { S.streak++; S.fb = { ok: true, text: PRAISE[Math.floor(Math.random() * PRAISE.length)] }; S.done = true; }
-    else { S.tries++; S.streak = 0; S.inp = ''; if (S.tries === 1) S.fb = { ok: false, text: `Почти! Подсказка: ${T.hint} Попробуй ещё раз.` }; else { S.fb = { ok: false, text: `Ответ: <b>${esc(T.a)}</b>. ${T.hint}` }; S.done = true; } }
+    if (ok) { S.streak++; S.fb = { ok: true, text: STREAK_LINE[S.streak] || phrase('praise', P.praise) }; S.done = true; }
+    else { S.tries++; S.streak = 0; S.inp = ''; if (S.tries === 1) S.fb = { ok: false, text: `${phrase('miss1', P.miss1)} Подсказка: ${T.hint} ${phrase('again', P.again)}` }; else { S.fb = { ok: false, text: `${phrase('miss2', P.miss2)} Правильный ответ: <b>${esc(T.a)}</b>. ${T.hint}` }; S.done = true; } }
   } else {
     if (ok) S.test.right++;
-    S.fb = ok ? { ok: true, text: PRAISE_SHORT[Math.floor(Math.random() * PRAISE_SHORT.length)] } : { ok: false, text: `Правильный ответ: <b>${esc(T.a)}</b>` };
+    S.fb = ok ? { ok: true, text: phrase('short', P.short) } : { ok: false, text: `${phrase('testno', P.testno)}: <b>${esc(T.a)}</b>.` };
     S.done = true;
   }
   speak(S.fb.text, ok ? 'cheer' : 'think');
@@ -354,7 +379,7 @@ function goNext() {
   if (S.tab === 'train') newTask();
   else {
     S.test.i++; S.fb = null; S.done = false; S.inp = '';
-    if (S.test.i >= 10) { const R = route(), n = S.test.right; const st = n >= 9 ? 3 : n >= 7 ? 2 : n >= 5 ? 1 : 0; saveStars(tid(R.g, R.topic), st); if (n >= 7) confetti(); speak(`${n} из 10! ${RESULT_WORDS[st]}`, st >= 2 ? 'cheer' : 'calm'); }
+    if (S.test.i >= 10) { const R = route(), n = S.test.right; const st = n >= 9 ? 3 : n >= 7 ? 2 : n >= 5 ? 1 : 0; saveStars(tid(R.g, R.topic), st); if (n >= 7) confetti(); S.test.word = phrase('r' + st, P['r' + st]); speak(`${n} из 10! ${S.test.word}`, st >= 2 ? 'cheer' : 'calm'); }
   }
   render();
   if (S.tab === 'train' || S.test.i < 10) speakTask();
@@ -383,7 +408,7 @@ $('main').addEventListener('click', e => {
   if (!b) return;
   if (b.dataset.hero !== undefined) {
     HERO = b.dataset.hero; LS.set('hero', HERO); render();
-    if (HERO) speak(GRADE ? `Привет! Теперь с тобой полечу я, ${HERO_NAME[HERO]}!` : `Привет! Я ${HERO_NAME[HERO]}. Я космонавт Учиграда. Мы вместе полетим по планетам знаний! В каком ты классе?`, 'cheer');
+    if (HERO) speak(GRADE ? phrase('hello', P.hello).replace('NAME', HERO_NAME[HERO]) : `Привет! Я ${HERO_NAME[HERO]}. Я космонавт Учиграда. Мы вместе полетим по планетам знаний! В каком ты классе?`, 'cheer');
     return;
   }
   if (b.dataset.grade) { GRADE = +b.dataset.grade; LS.set('grade', GRADE); if (location.hash && location.hash !== '#me') location.hash = ''; render(); return; }
