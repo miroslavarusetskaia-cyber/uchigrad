@@ -47,20 +47,28 @@ function saveStars(id, n) {
 
 /* ---------- данные ---------- */
 const SUBJ = [
-  { k: 'math', n: 'Математика', c: '#ffd23f' },
-  { k: 'rus', n: 'Русский язык', c: '#4cc9f0' },
-  { k: 'world', n: 'Окружающий мир', c: '#7bd389' },
-  { k: 'eng', n: 'Английский', c: '#ff8fab' },
-  { k: 'read', n: 'Чтение', c: '#ffa94d' }
+  { k: 'math', n: 'Математика', c: '#ffd23f', gal: 'Галактика Математики' },
+  { k: 'rus', n: 'Русский язык', c: '#4cc9f0', gal: 'Галактика Русского языка' },
+  { k: 'world', n: 'Окружающий мир', c: '#7bd389', gal: 'Галактика Окружающего мира' },
+  { k: 'eng', n: 'Английский', c: '#ff8fab', gal: 'Галактика Английского' },
+  { k: 'read', n: 'Чтение', c: '#ffa94d', gal: 'Галактика Чтения' }
 ];
 const GROUPS = {
   1: [['Где что стоит', ['space', 'odd', 'lines', 'shapes']], ['Числа до 10', ['count', 'compare', 'compose', 'seq']], ['Сложение и вычитание', ['add10', 'partwhole', 'eq1', 'diff']], ['Числа до 20 и дальше', ['num20', 'add20', 'num100a']], ['Задачи и величины', ['tasks', 'mass']]],
   2: [['Числа до 100', ['num100', 'add100', 'column', 'cmpexpr']], ['Величины', ['length', 'money', 'time']], ['Задачи и выражения', ['tasks2', 'expr', 'eq2', 'seq2']], ['Умножение и деление', ['mulmean', 'mul23', 'mulall', 'mulprop']], ['Геометрия', ['angle', 'perim', 'area2']], ['Числа до 1000', ['num1000b']]],
   3: [['Умножение и деление', ['table', 'outtab', 'mulround', 'muldiv1', 'rem']], ['Выражения и уравнения', ['order', 'eq3', 'logic']], ['Большие числа', ['num1000', 'add1000', 'multi', 'roman']], ['Геометрия', ['area', 'formula', 'circle', 'volume']], ['Доли', ['frac', 'frac2']], ['Величины и задачи', ['units', 'calendar', 'motion']]]
 };
-const tid = (g, t) => `g${g}-math-${t.id}`;
-const topicById = (g, id) => MATH[g].find(t => t.id === id);
-const gradeStars = g => MATH[g].reduce((a, t) => a + (STARS[tid(g, t)] || 0), 0);
+// Темы всех предметов: TOPICS[предмет][класс] — список тем, GR[предмет][класс] — группы с номерами тем.
+const TOPICS = { math: MATH }, GR = { math: GROUPS };
+for (const [k, D] of [['rus', RUS], ['world', WORLD], ['eng', ENG], ['read', READ]]) {
+  TOPICS[k] = {}; GR[k] = {};
+  for (const g in D) { TOPICS[k][g] = D[g].flatMap(x => x[1]); GR[k][g] = D[g].map(([n, ts]) => [n, ts.map(t => t.id)]); }
+}
+const SUBJ_RE = SUBJ.map(x => x.k).join('|');
+const tid = (s, g, t) => `g${g}-${s}-${t.id}`;
+const topicsOf = (s, g) => (TOPICS[s] && TOPICS[s][g]) || [];
+const topicById = (s, g, id) => topicsOf(s, g).find(t => t.id === id);
+const gradeStars = (s, g) => topicsOf(s, g).reduce((a, t) => a + (STARS[tid(s, g, t)] || 0), 0);
 const allStars = () => Object.values(STARS).reduce((a, b) => a + b, 0);
 const plural = (n, f) => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? f[0] : a >= 2 && a <= 4 && (b < 12 || b > 14) ? f[1] : f[2]; };
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -141,13 +149,13 @@ function confetti() {
 
 /* ---------- голос космонавта (встроенные голоса устройства) ---------- */
 const HAS_TTS = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
-let VOICES = [];
-function loadVoices() { try { VOICES = speechSynthesis.getVoices().filter(v => /^ru/i.test(v.lang)); } catch (e) { } }
+let VOICES = [], VEN = [];
+function loadVoices() { try { const all = speechSynthesis.getVoices(); VOICES = all.filter(v => /^ru/i.test(v.lang)); VEN = all.filter(v => /^en/i.test(v.lang)); } catch (e) { } }
 if (HAS_TTS) { loadVoices(); try { speechSynthesis.addEventListener('voiceschanged', loadVoices); } catch (e) { } }
-const FEM = /milena|katya|katerina|alena|alyona|irina|anna|elena|svetlana|daria|darya|marina|olga|female|милена|катя|алёна|ирина|елена|светлана|дарья|ольга|женск/i;
-const MAL = /yuri|yury|pavel|dmitri|dmitry|maxim|ivan|aleksandr|alexander|male|юрий|павел|дмитрий|максим|иван|мужск/i;
+const FEM = /milena|katya|katerina|alena|alyona|irina|anna|elena|svetlana|daria|darya|marina|olga|samantha|karen|moira|tessa|victoria|allison|ava|susan|zoe|serena|kate|fiona|female|милена|катя|алёна|ирина|елена|светлана|дарья|ольга|женск/i;
+const MAL = /yuri|yury|pavel|dmitri|dmitry|maxim|ivan|aleksandr|alexander|daniel|alex|fred|tom|aaron|arthur|oliver|rishi|\bmale|юрий|павел|дмитрий|максим|иван|мужск/i;
 const GOOD = /enhanced|premium|natural|neural|улучш/i;
-function pickVoice(sex) {
+function pickVoice(sex, VOICES) {
   const want = sex === 'f' ? FEM : MAL, other = sex === 'f' ? MAL : FEM;
   const fits = v => want.test(v.name) && !(sex === 'f' && MAL.test(v.name));
   // сначала улучшенные голоса: они звучат живее
@@ -168,9 +176,11 @@ function speak(html, mood = 'calm') {
   if (!VOICE || !HAS_TTS || !HERO) return;
   try {
     speechSynthesis.cancel();
-    const v = pickVoice(HERO), exact = v && (HERO === 'f' ? FEM : MAL).test(v.name);
     // если подходящего голоса нет, один и тот же голос делаем выше для Веги и ниже для Ориона
-    const base = HERO === 'f' ? (exact ? 1.1 : 1.45) : (exact ? 0.95 : 0.62);
+    const voiceOf = list => { const v = pickVoice(HERO, list), exact = v && (HERO === 'f' ? FEM : MAL).test(v.name); return { v, base: HERO === 'f' ? (exact ? 1.1 : 1.45) : (exact ? 0.95 : 0.62) }; };
+    const RU = voiceOf(VOICES), EN = voiceOf(VEN);
+    // на уроках английского английские слова читает английский голос
+    const en = route().s === 'eng';
     let [mp, mr] = MOOD[mood] || MOOD.calm;
     if (mood === 'cheer') { const k = Math.min(S.streak || 0, 6); mp += k * 0.02; mr += k * 0.01; }
     const parts = toSpeech(html).match(/[^.!?]+[.!?…]*/g) || [];
@@ -178,18 +188,24 @@ function speak(html, mood = 'calm') {
       txt = txt.trim();
       if (!txt) return;
       const end = txt.slice(-1), wave = [0, 0.06, -0.04, 0.03][i % 4];
-      const u = new SpeechSynthesisUtterance(txt);
-      u.lang = 'ru-RU';
-      if (v) u.voice = v;
-      // у Ориона голос меняется мягче и не уходит вверх, у Веги не становится писклявым
-      const k = HERO === 'f' ? 1 : 0.55, top = HERO === 'f' ? 1.4 : 1.1;
-      u.pitch = clamp(base + k * (mp + wave + (end === '!' ? 0.14 : end === '?' ? 0.1 : 0)), 0.5, top);
-      u.rate = clamp(mr + (end === '!' ? 0.06 : 0) + (i === 0 && mood === 'cheer' ? 0.05 : 0), 0.7, 1.3);
-      speechSynthesis.speak(u);
+      const segs = en ? txt.split(/([A-Za-z][A-Za-z'’-]*(?:[ ]+[A-Za-z][A-Za-z'’-]*)*)/) : [txt];
+      segs.forEach((sg, j) => {
+        if (!/[0-9A-Za-zА-Яа-яЁё]/.test(sg)) return;
+        const isEn = en && j % 2 === 1, V = isEn ? EN : RU;
+        const u = new SpeechSynthesisUtterance(sg.trim());
+        u.lang = isEn ? 'en-US' : 'ru-RU';
+        if (V.v) u.voice = V.v;
+        // у Ориона голос меняется мягче и не уходит вверх, у Веги не становится писклявым
+        const k = HERO === 'f' ? 1 : 0.55, top = HERO === 'f' ? 1.4 : 1.1;
+        u.pitch = clamp(V.base + k * (mp + wave + (end === '!' ? 0.14 : end === '?' ? 0.1 : 0)), 0.5, top);
+        // английские слова звучат чуть медленнее, чтобы их было легко расслышать
+        u.rate = clamp(mr + (end === '!' ? 0.06 : 0) + (i === 0 && mood === 'cheer' ? 0.05 : 0) - (isEn ? 0.12 : 0), 0.7, 1.3);
+        speechSynthesis.speak(u);
+      });
     });
   } catch (e) { }
 }
-const speakTask = () => { const T = curTask(); if (T) speak((Math.random() < .4 ? phrase('ask', P.ask) + ' ' : '') + T.q, 'ask'); };
+const speakTask = () => { const T = curTask(); if (T) speak((Math.random() < .4 ? phrase('ask', P.ask) + ' ' : '') + (T.say || T.q), 'ask'); };
 const speakExplain = () => { const t = route().topic; if (t) speak(`${t.t}! ${phrase('explain', P.explain)} ${t.ex}`, 'explain'); };
 
 /* ---------- маршруты ---------- */
@@ -197,8 +213,8 @@ function route() {
   const h = location.hash.slice(1);
   let m;
   if (h === 'games' || h === 'code' || h === 'me') return { v: h };
-  if ((m = h.match(/^g([1-3])-math$/))) return { v: 'map', g: +m[1] };
-  if ((m = h.match(/^g([1-3])-math-([a-z0-9]+)$/))) { const t = topicById(m[1], m[2]); if (t) return { v: 'topic', g: +m[1], topic: t }; }
+  if ((m = h.match(new RegExp(`^g([1-3])-(${SUBJ_RE})$`))) && topicsOf(m[2], m[1]).length) return { v: 'map', g: +m[1], s: m[2] };
+  if ((m = h.match(new RegExp(`^g([1-3])-(${SUBJ_RE})-([a-z0-9]+)$`)))) { const t = topicById(m[2], m[1], m[3]); if (t) return { v: 'topic', g: +m[1], s: m[2], topic: t }; }
   return { v: 'home' };
 }
 const navOf = v => ({ home: 'learn', map: 'learn', topic: 'learn' }[v] || v);
@@ -209,8 +225,8 @@ function newTask() { S.task = route().topic.gen(); S.tries = 0; S.fb = null; S.d
 function startTest() { const t = route().topic; S.test = { i: 0, right: 0, tasks: Array.from({ length: 10 }, () => t.gen()) }; S.fb = null; S.done = false; S.inp = ''; }
 const curTask = () => S.tab === 'train' ? S.task : S.test && S.test.tasks[S.test.i];
 
-function nextTopic(g) {
-  for (const [, ids] of GROUPS[g]) for (const id of ids) { const t = topicById(g, id); if (!STARS[tid(g, t)]) return t; }
+function nextTopic(s, g) {
+  for (const [, ids] of GR[s][g]) for (const id of ids) { const t = topicById(s, g, id); if (!STARS[tid(s, g, t)]) return t; }
   return null;
 }
 
@@ -241,37 +257,38 @@ function onboarding() {
 }
 
 function home() {
-  const g = GRADE, last = LS.get('last', ''), m = last.match(/^g([1-3])-math-([a-z0-9]+)$/);
-  const lt = m && topicById(m[1], m[2]);
-  const nt = nextTopic(g);
+  const g = GRADE, last = LS.get('last', ''), m = last.match(/^g([1-3])-([a-z]+)-([a-z0-9]+)$/);
+  const lt = m && topicById(m[2], m[1], m[3]);
+  const nt = nextTopic('math', g);
   let cont = '';
   if (lt) cont = `<a class="cont" href="#${last}"><span><small>Продолжить</small><b>${esc(lt.t)}</b></span><em>Вперёд</em></a>`;
-  else if (nt) cont = `<a class="cont" href="#${tid(g, nt)}"><span><small>Начни отсюда</small><b>${esc(nt.t)}</b></span><em>Полетели</em></a>`;
-  const got = gradeStars(g), max = MATH[g].length * 3;
+  else if (nt) cont = `<a class="cont" href="#${tid('math', g, nt)}"><span><small>Начни отсюда</small><b>${esc(nt.t)}</b></span><em>Полетели</em></a>`;
+  const planet = (x, cls) => { const got = gradeStars(x.k, g), max = topicsOf(x.k, g).length * 3;
+    return `<a class="planet${cls}" href="#g${g}-${x.k}" style="--c:${x.c}"><span class="ball"></span><span class="ptxt"><b>${x.n}</b><small>${star(true)} ${got} из ${max}</small></span></a>`; };
   return `<div class="hi">${hero('happy', 96)}<div><h1>Привет!</h1><p class="lead">Полетели учиться? Ты в ${g} классе.</p></div></div>
   ${cont}
   <h2>Предметы</h2>
   <div class="galaxy">
-    <a class="planet big" href="#g${g}-math" style="--c:${SUBJ[0].c}"><span class="ball"></span><span class="ptxt"><b>Математика</b><small>${star(true)} ${got} из ${max} звёзд</small></span></a>
-    ${SUBJ.slice(1).filter(s => s.k !== 'eng' || g >= 2).map(s => `<span class="planet off" style="--c:${s.c}"><span class="ball"></span><b>${s.n}</b><small>скоро</small></span>`).join('')}
+    ${planet(SUBJ[0], ' big')}
+    ${SUBJ.slice(1).filter(x => topicsOf(x.k, g).length).map(x => planet(x, '')).join('')}
   </div>`;
 }
 
 function map(R) {
-  const g = R.g, nt = nextTopic(g), got = gradeStars(g), max = MATH[g].length * 3;
+  const g = R.g, S_ = R.s, list = topicsOf(S_, g), nt = nextTopic(S_, g), got = gradeStars(S_, g), max = list.length * 3;
   let n = 0;
-  const groups = GROUPS[g].map(([name, ids], gi) => `<section class="grp"><h2>${name}</h2><div class="orbit">${ids.map(id => {
-    const t = topicById(g, id), s = STARS[tid(g, t)] || 0, now = nt && nt.id === id, c = COLORS[gi % COLORS.length];
+  const groups = GR[S_][g].map(([name, ids], gi) => `<section class="grp"><h2>${name}</h2><div class="orbit">${ids.map(id => {
+    const t = topicById(S_, g, id), s = STARS[tid(S_, g, t)] || 0, now = nt && nt.id === id, c = COLORS[gi % COLORS.length];
     n++;
-    return `<a class="pl${now ? ' now' : ''}${s === 3 ? ' done' : ''}" href="#${tid(g, t)}" style="--c:${c}">
+    return `<a class="pl${now ? ' now' : ''}${s === 3 ? ' done' : ''}" href="#${tid(S_, g, t)}" style="--c:${c}">
       <span class="ball">${s === 3 ? '✓' : n}${now ? rocket : ''}</span>
       <span class="txt"><b>${esc(t.t)}</b>${t.src ? '<em class="tag">Петерсон</em>' : ''}${stars3(s)}</span></a>`;
   }).join('')}</div></section>`).join('');
   return `<a class="backl" href="#">← Главная</a>
-  <h1>Галактика Математики</h1><p class="lead">${g} класс · ${MATH[g].length} ${plural(MATH[g].length, ['планета', 'планеты', 'планет'])}</p>
+  <h1>${SUBJ.find(x => x.k === S_).gal}</h1><p class="lead">${g} класс · ${list.length} ${plural(list.length, ['планета', 'планеты', 'планет'])}</p>
   <div class="bar"><i style="width:${Math.round(got / max * 100)}%"></i></div><p class="small">${star(true)} ${got} из ${max} звёзд</p>
   ${groups}
-  <p class="small">Метка «Петерсон» — тема из учебников Петерсон для этого класса. По Моро её проходят позже.</p>`;
+  ${S_ === 'math' ? '<p class="small">Метка «Петерсон» — тема из учебников Петерсон для этого класса. По Моро её проходят позже.</p>' : ''}`;
 }
 
 function topic(R) {
@@ -281,7 +298,7 @@ function topic(R) {
   if (S.tab === 'explain') body = `${say('happy', 'Давай разберёмся! Читай внимательно, а потом потренируемся.')}<div class="ex">${t.ex}</div><div class="go"><button class="btn" data-go="train" type="button">К тренажёру</button></div>`;
   if (S.tab === 'train') body = taskView(true);
   if (S.tab === 'test') body = S.test.i >= 10 ? testResult() : taskView(false);
-  return `<a class="backl" href="#g${R.g}-math">← Галактика</a>
+  return `<a class="backl" href="#g${R.g}-${R.s}">← Галактика</a>
   <h1 class="tt">${esc(t.t)}</h1>
   <div class="tabs" role="tablist">${tabs.map(([k, n]) => `<button type="button" role="tab" aria-selected="${S.tab === k}" data-tab="${k}">${n}</button>`).join('')}</div>
   <section class="card">${body}</section>`;
@@ -293,7 +310,7 @@ function taskView(train) {
     ? `<div class="meta"><span class="pill">${flame} Подряд без ошибок: <b>${S.streak}</b></span></div>`
     : `<div class="bar light"><i style="width:${S.test.i * 10}%"></i></div><div class="meta">Задание <b>${S.test.i + 1}</b> из 10</div>`;
   const answer = T.opts
-    ? `<div class="opts">${T.opts.map(o => `<button type="button" class="opt${locked && o === T.a ? ' right' : ''}" data-opt="${esc(o)}" ${locked ? 'disabled' : ''}>${esc(o)}</button>`).join('')}</div>`
+    ? `<div class="opts${T.opts.some(o => o.length > 12) ? ' long' : ''}">${T.opts.map(o => `<button type="button" class="opt${locked && o === T.a ? ' right' : ''}" data-opt="${esc(o)}" ${locked ? 'disabled' : ''}>${esc(o)}</button>`).join('')}</div>`
     : `<div class="disp${S.inp ? '' : ' empty'}" aria-live="polite">${S.inp ? esc(S.inp) : '?'}</div>
        <div class="pad">${['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', 'ok'].map(k => `<button type="button" data-k="${k}" ${locked ? 'disabled' : ''} aria-label="${k === 'del' ? 'Стереть' : k === 'ok' ? 'Проверить' : k}" class="${k === 'ok' ? 'okk' : ''}">${k === 'del' ? '⌫' : k === 'ok' ? '✓' : k}</button>`).join('')}</div>`;
   const fb = S.fb ? say(S.fb.ok ? 'cheer' : 'think', S.fb.text, S.fb.ok ? 'ok' : 'hint') : '';
@@ -316,7 +333,7 @@ function code() {
 function me() {
   const sn = streakNow(), total = allStars();
   return `<div class="hi">${hero('happy', 96)}<div><h1>Я</h1><p class="lead">Твои успехи и настройки</p></div></div>
-  <div class="stats"><div><b>${star(true)} ${total}</b><small>${plural(total, ['звезда', 'звезды', 'звёзд'])}</small></div><div><b>${flame} ${sn}</b><small>${plural(sn, ['день', 'дня', 'дней'])} подряд</small></div><div><b>${[1, 2, 3].reduce((a, g) => a + MATH[g].filter(t => STARS[tid(g, t)] === 3).length, 0)}</b><small>тем на 3 звезды</small></div></div>
+  <div class="stats"><div><b>${star(true)} ${total}</b><small>${plural(total, ['звезда', 'звезды', 'звёзд'])}</small></div><div><b>${flame} ${sn}</b><small>${plural(sn, ['день', 'дня', 'дней'])} подряд</small></div><div><b>${Object.values(STARS).filter(v => v === 3).length}</b><small>тем на 3 звезды</small></div></div>
   <h2>Мой космонавт</h2>
   <div class="heroes small2">${['f', 'm'].map(x => `<button type="button" class="herobtn${x === HERO ? ' sel' : ''}" data-hero="${x}" aria-pressed="${x === HERO}">${hero('happy', 90, x)}<b>${HERO_NAME[x]}</b></button>`).join('')}</div>
   <h2>Мой класс</h2>
@@ -360,7 +377,9 @@ const STREAK_LINE = { 3: 'Три подряд! Ты в ударе!', 5: 'Пят�
 /* ---------- ответы ---------- */
 function check(val) {
   const train = S.tab === 'train', T = curTask();
-  const ok = val.trim().replace(/\s+/g, '') === T.a;
+  const norm = x => String(x).trim().replace(/\s+/g, '');
+  // варианты сравниваем точно (в лесу ≠ влесу), набранный ответ — без пробелов
+  const ok = T.opts ? val === T.a : norm(val) === norm(T.a);
   if (ok) { beep(true); confetti(); markActive(); }
   else beep(false);
   if (train) {
@@ -379,7 +398,7 @@ function goNext() {
   if (S.tab === 'train') newTask();
   else {
     S.test.i++; S.fb = null; S.done = false; S.inp = '';
-    if (S.test.i >= 10) { const R = route(), n = S.test.right; const st = n >= 9 ? 3 : n >= 7 ? 2 : n >= 5 ? 1 : 0; saveStars(tid(R.g, R.topic), st); if (n >= 7) confetti(); S.test.word = phrase('r' + st, P['r' + st]); speak(`${n} из 10! ${S.test.word}`, st >= 2 ? 'cheer' : 'calm'); }
+    if (S.test.i >= 10) { const R = route(), n = S.test.right; const st = n >= 9 ? 3 : n >= 7 ? 2 : n >= 5 ? 1 : 0; saveStars(tid(R.s, R.g, R.topic), st); if (n >= 7) confetti(); S.test.word = phrase('r' + st, P['r' + st]); speak(`${n} из 10! ${S.test.word}`, st >= 2 ? 'cheer' : 'calm'); }
   }
   render();
   if (S.tab === 'train' || S.test.i < 10) speakTask();
