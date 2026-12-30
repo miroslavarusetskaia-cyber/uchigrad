@@ -9,6 +9,7 @@ const COLORS = ['#ffd23f', '#ff5fa2', '#4cc9f0', '#7bd389', '#ffa94d', '#b69cff'
 
 let STARS = LS.get('stars', {});
 let GRADE = LS.get('grade', 0);
+let HERO = LS.get('hero', '');
 let SOUND = LS.get('sound', true);
 let STREAK = LS.get('streak', { n: 0, day: '' });
 
@@ -69,28 +70,40 @@ const stars3 = n => `<span class="s3" aria-label="${n} из 3 звёзд">${[1, 
 const flame = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3-1-3 0-7 1-9z" fill="#ff8a3d"/><path d="M12 12c2 2 3 3 3 5a3 3 0 0 1-6 0c0-2 2-3 3-5z" fill="#ffd23f"/></svg>';
 const rocket = '<svg class="rocket" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3c6 6 8 14 6 24h-12c-2-10 0-18 6-24z" fill="#fff"/><path d="M20 3c6 6 8 14 6 24h-6z" fill="#dcd3ff"/><circle cx="20" cy="15" r="4" fill="#4cc9f0" stroke="#2a1458" stroke-width="1.5"/><path d="M14 22l-6 8 7-2zM26 22l6 8-7-2z" fill="#ff5fa2"/><path d="M16 28l4 9 4-9z" fill="#ffd23f"/></svg>';
 
-function hero(mood = 'happy', size = 96) {
-  // Ника — девочка-космонавт: шлем со стеклом, внутри лицо с чёлкой.
-  const ey = mood === 'think' ? 43 : 45, py = mood === 'think' ? -1.5 : 0;
-  const mouth = mood === 'cheer' ? '<path d="M43 50q5 7 10 0z" fill="#7a2e3a"/>'
-    : mood === 'think' ? '<ellipse cx="50" cy="51.5" rx="2.2" ry="1.8" fill="#7a2e3a"/>'
-    : '<path d="M43 50q5 5 10 0" stroke="#7a2e3a" stroke-width="2" fill="none" stroke-linecap="round"/>';
-  const arms = mood === 'cheer'
-    ? '<path d="M31 68 16 50M65 68 80 50" stroke="#e9e5fb" stroke-width="9" stroke-linecap="round"/><circle cx="15" cy="48" r="6" fill="#ff5fa2"/><circle cx="81" cy="48" r="6" fill="#ff5fa2"/>'
-    : '<path d="M31 70 22 82M65 70 74 82" stroke="#e9e5fb" stroke-width="9" stroke-linecap="round"/><circle cx="21" cy="84" r="6" fill="#ff5fa2"/><circle cx="75" cy="84" r="6" fill="#ff5fa2"/>';
+const HERO_NAME = { f: 'Вега', m: 'Орион' };
+function hero(mood = 'happy', size = 96, sex = HERO || 'f') {
+  // Взрослый космонавт в полный рост: шлем со стеклом, скафандр, рюкзак, ботинки.
+  const skin = '#f1c9a5', glove = '#6a5fa8';
+  const hair = sex === 'f'
+    ? '<path d="M39.5 23q-1-12 8.5-12t8.5 12v7q-2-3-2.5-8-5-3-12-1.5-.5 6-2.5 9.5z" fill="#5a3220"/>'
+    : '<path d="M40.5 20.5q.5-9 7.5-9t7.5 9q-2.5-3.5-7.5-3.8-5 .3-7.5 3.8z" fill="#3b2a20"/>';
+  const lash = sex === 'f' ? '<path d="M43.4 21l-1-1M52.6 21l1-1" stroke="#2a1458" stroke-width=".8"/>' : '';
+  const brows = mood === 'think' ? '<path d="M43.5 18.6l3-.8M49.5 17.6l3 1" stroke="#3b2a20" stroke-width="1" stroke-linecap="round"/>' : '<path d="M43.5 18.8h3M49.5 18.8h3" stroke="#3b2a20" stroke-width="1" stroke-linecap="round"/>';
+  const mouth = mood === 'cheer' ? '<path d="M45.5 25.5q2.5 3.6 5 0z" fill="#7a2e3a"/>'
+    : mood === 'think' ? '<path d="M46.5 26.5h3" stroke="#7a2e3a" stroke-width="1.2" stroke-linecap="round"/>'
+    : '<path d="M45.8 25.6q2.2 1.8 4.4 0" stroke="#7a2e3a" stroke-width="1.2" fill="none" stroke-linecap="round"/>';
+  const L = '<path d="M33 40 25 60" stroke="#e9e5fb" stroke-width="8" stroke-linecap="round"/><circle cx="24.5" cy="62" r="4.5" fill="' + glove + '"/>';
+  const R = mood === 'cheer' ? '<path d="M63 40 74 22" stroke="#e9e5fb" stroke-width="8" stroke-linecap="round"/><circle cx="75" cy="19.5" r="4.5" fill="' + glove + '"/>'
+    : mood === 'think' ? '<path d="M63 40 70 52 58 37" stroke="#e9e5fb" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="57" cy="36" r="4.5" fill="' + glove + '"/>'
+    : '<path d="M63 40 71 60" stroke="#e9e5fb" stroke-width="8" stroke-linecap="round"/><circle cx="71.5" cy="62" r="4.5" fill="' + glove + '"/>';
   return `<svg class="kos ${mood}" width="${size}" height="${size}" viewBox="0 0 96 96" aria-hidden="true">
-    <ellipse cx="48" cy="93" rx="20" ry="3" fill="rgba(0,0,0,.25)"/>${arms}
-    <rect x="30" y="60" width="36" height="30" rx="13" fill="#f4f2ff"/><path d="M48 60h18v17a13 13 0 0 1-13 13h-5z" fill="#dcd5f7"/>
-    <rect x="40" y="68" width="16" height="9" rx="3" fill="#4cc9f0"/><circle cx="44" cy="72.5" r="1.8" fill="#ffd23f"/><circle cx="51" cy="72.5" r="1.8" fill="#ff5fa2"/>
-    <path d="M48 12V4" stroke="#cfc6f5" stroke-width="3"/><circle cx="48" cy="4" r="4" fill="#ff5fa2"/>
-    <circle cx="48" cy="40" r="29" fill="#f4f2ff"/><path d="M48 11a29 29 0 0 1 0 58 22 29 0 0 0 0-58z" fill="#dcd5f7"/>
-    <ellipse cx="48" cy="42" rx="22" ry="19" fill="#2b1d6e"/>
-    <circle cx="48" cy="45" r="14" fill="#ffd9b8"/>
-    <path d="M34 44q1-14 14-14t14 14q-4-7-9-8q-2 4-5 5q1-3 0-5q-6 2-14 8z" fill="#7a4428"/><path d="M55 33l5-3v6zM55 33l-5-3v6z" fill="#ff5fa2"/><circle cx="55" cy="33" r="1.6" fill="#ffd23f"/>
-    <circle cx="43" cy="${ey}" r="2.6" fill="#2a1458"/><circle cx="53" cy="${ey}" r="2.6" fill="#2a1458"/>
-    <circle cx="43.8" cy="${ey - 0.9 + py}" r="0.9" fill="#fff"/><circle cx="53.8" cy="${ey - 0.9 + py}" r="0.9" fill="#fff"/>
-    <circle cx="39" cy="50" r="2.4" fill="#ff8fab" opacity=".8"/><circle cx="57" cy="50" r="2.4" fill="#ff8fab" opacity=".8"/>${mouth}
-    <path d="M31 36q4-11 15-14" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" opacity=".45"/></svg>`;
+    <ellipse cx="48" cy="93" rx="18" ry="2.5" fill="rgba(0,0,0,.28)"/>
+    <rect x="29" y="34" width="38" height="30" rx="6" fill="#bdb2ea"/>
+    <rect x="36.5" y="64" width="10" height="21" rx="4" fill="#f4f2ff"/><rect x="49.5" y="64" width="10" height="21" rx="4" fill="#dcd5f7"/>
+    <rect x="34.5" y="83" width="13" height="8" rx="3" fill="${glove}"/><rect x="48.5" y="83" width="13" height="8" rx="3" fill="${glove}"/>
+    ${L}
+    <rect x="33" y="34" width="30" height="34" rx="9" fill="#f4f2ff"/><path d="M48 34h6a9 9 0 0 1 9 9v16a9 9 0 0 1-9 9h-6z" fill="#dcd5f7"/>
+    <rect x="33" y="58" width="30" height="5" fill="#cfc6f5"/>
+    <rect x="41" y="42" width="14" height="10" rx="2" fill="#4cc9f0"/><circle cx="45" cy="47" r="1.6" fill="#ffd23f"/><circle cx="51" cy="47" r="1.6" fill="#ff5fa2"/>
+    <circle cx="37" cy="39" r="2.6" fill="#ff5fa2"/>
+    ${R}
+    <rect x="40" y="31" width="16" height="5" rx="2" fill="#cfc6f5"/>
+    <circle cx="48" cy="20" r="15" fill="#f4f2ff"/><path d="M48 5a15 15 0 0 1 0 30 11 15 0 0 0 0-30z" fill="#dcd5f7"/>
+    <ellipse cx="48" cy="21" rx="11" ry="10" fill="#2b1d6e"/>
+    <ellipse cx="48" cy="22" rx="7.5" ry="8.5" fill="${skin}"/>${hair}
+    <circle cx="45" cy="21.6" r="1.25" fill="#2a1458"/><circle cx="51" cy="21.6" r="1.25" fill="#2a1458"/>${lash}${brows}
+    <circle cx="43.3" cy="24.5" r="1.3" fill="#ff8fab" opacity=".7"/><circle cx="52.7" cy="24.5" r="1.3" fill="#ff8fab" opacity=".7"/>${mouth}
+    <path d="M38.5 16q2.5-6 8-7.5" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" opacity=".5"/><circle cx="61.5" cy="15" r="1.8" fill="#ffd23f"/></svg>`;
 }
 const say = (mood, html, cls = '') => `<div class="say ${cls}">${hero(mood, 64)}<div class="bub">${html}</div></div>`;
 
@@ -150,7 +163,7 @@ function nextTopic(g) {
 /* ---------- экраны ---------- */
 function render() {
   const R = route();
-  const onb = !GRADE;
+  const onb = !GRADE || !HERO;
   document.body.classList.toggle('onb', onb);
   $('stars').innerHTML = `${star(true)}<b>${allStars()}</b>`;
   const sn = streakNow();
@@ -162,11 +175,15 @@ function render() {
 }
 
 function onboarding() {
+  if (!HERO) return `<div class="onbox"><h1>Привет!</h1>
+  <p class="lead">Добро пожаловать в Учиград. Выбери космонавта, с которым полетишь по планетам знаний:</p>
+  <div class="heroes">${['f', 'm'].map(x => `<button type="button" class="herobtn" data-hero="${x}">${hero('cheer', 150, x)}<b>${HERO_NAME[x]}</b><small>${x === 'f' ? 'девочка' : 'мальчик'}</small></button>`).join('')}</div></div>`;
   return `<div class="onbox">${hero('cheer', 150)}
-  <h1>Привет! Я Ника</h1>
+  <h1>Привет! Я ${HERO_NAME[HERO]}</h1>
   <p class="lead">Я космонавт Учиграда. Мы вместе полетим по планетам знаний: я объясню, потренирую и порадуюсь вместе с тобой. В каком ты классе?</p>
   <div class="grades">${Array.from({ length: 11 }, (_, i) => i + 1).map(g => g <= 3 ? `<button type="button" class="grade" data-grade="${g}"><b>${g}</b><small>класс</small></button>` : `<span class="grade off"><b>${g}</b><small>скоро</small></span>`).join('')}</div>
-  <p class="small">Класс запоминается только на этом устройстве. Поменять его можно в разделе «Я».</p></div>`;
+  <p class="small">Это запоминается только на этом устройстве. Поменять можно в разделе «Я».</p>
+  <button type="button" class="backl" data-hero="">← Выбрать другого космонавта</button></div>`;
 }
 
 function home() {
@@ -247,6 +264,8 @@ function me() {
   const sn = streakNow(), total = allStars();
   return `<div class="hi">${hero('happy', 96)}<div><h1>Я</h1><p class="lead">Твои успехи и настройки</p></div></div>
   <div class="stats"><div><b>${star(true)} ${total}</b><small>${plural(total, ['звезда', 'звезды', 'звёзд'])}</small></div><div><b>${flame} ${sn}</b><small>${plural(sn, ['день', 'дня', 'дней'])} подряд</small></div><div><b>${[1, 2, 3].reduce((a, g) => a + MATH[g].filter(t => STARS[tid(g, t)] === 3).length, 0)}</b><small>тем на 3 звезды</small></div></div>
+  <h2>Мой космонавт</h2>
+  <div class="heroes small2">${['f', 'm'].map(x => `<button type="button" class="herobtn${x === HERO ? ' sel' : ''}" data-hero="${x}" aria-pressed="${x === HERO}">${hero('happy', 90, x)}<b>${HERO_NAME[x]}</b></button>`).join('')}</div>
   <h2>Мой класс</h2>
   <div class="grades small3">${[1, 2, 3].map(g => `<button type="button" class="grade${g === GRADE ? ' sel' : ''}" data-grade="${g}" aria-pressed="${g === GRADE}"><b>${g}</b><small>класс</small></button>`).join('')}</div>
   <h2>Настройки</h2>
@@ -302,6 +321,7 @@ function setTab(k) {
 $('main').addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
+  if (b.dataset.hero !== undefined) { HERO = b.dataset.hero; LS.set('hero', HERO); render(); return; }
   if (b.dataset.grade) { GRADE = +b.dataset.grade; LS.set('grade', GRADE); if (location.hash && location.hash !== '#me') location.hash = ''; render(); return; }
   if (b.dataset.tab) setTab(b.dataset.tab);
   else if (b.dataset.go) setTab(b.dataset.go);
