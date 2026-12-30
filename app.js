@@ -146,9 +146,12 @@ function loadVoices() { try { VOICES = speechSynthesis.getVoices().filter(v => /
 if (HAS_TTS) { loadVoices(); try { speechSynthesis.addEventListener('voiceschanged', loadVoices); } catch (e) { } }
 const FEM = /milena|katya|katerina|alena|alyona|irina|anna|elena|svetlana|daria|darya|marina|olga|female|милена|катя|алёна|ирина|елена|светлана|дарья|ольга|женск/i;
 const MAL = /yuri|yury|pavel|dmitri|dmitry|maxim|ivan|aleksandr|alexander|male|юрий|павел|дмитрий|максим|иван|мужск/i;
+const GOOD = /enhanced|premium|natural|neural|улучш/i;
 function pickVoice(sex) {
   const want = sex === 'f' ? FEM : MAL, other = sex === 'f' ? MAL : FEM;
-  return VOICES.find(v => want.test(v.name) && !(sex === 'f' && MAL.test(v.name))) || VOICES.find(v => !other.test(v.name)) || VOICES[0] || null;
+  const fits = v => want.test(v.name) && !(sex === 'f' && MAL.test(v.name));
+  // сначала улучшенные голоса: они звучат живее
+  return VOICES.find(v => fits(v) && GOOD.test(v.name)) || VOICES.find(fits) || VOICES.find(v => GOOD.test(v.name) && !other.test(v.name)) || VOICES.find(v => !other.test(v.name)) || VOICES[0] || null;
 }
 const ORDA = { 2: 'вторую', 3: 'третью', 4: 'четвёртую', 5: 'пятую', 6: 'шестую', 7: 'седьмую', 8: 'восьмую', 9: 'девятую', 10: 'десятую' };
 const ORD = { 2: 'вторая', 3: 'третья', 4: 'четвёртая', 5: 'пятая', 6: 'шестая', 7: 'седьмая', 8: 'восьмая', 9: 'девятая', 10: 'десятая' };
@@ -158,22 +161,35 @@ function toSpeech(html) {
     .replace(/−/g, ' минус ').replace(/\+/g, ' плюс ').replace(/=\s*\?/g, ' равно сколько? ').replace(/=/g, ' равно ').replace(/(\d)\s*\?\s*(\d)/g, '$1, какой знак, $2')
     .replace(/(^|\s)x(?=[\s,.?!]|$)/g, '$1икс').replace(/«|»/g, '').replace(/\s+/g, ' ').trim();
 }
-function speak(html) {
+// Настроение фразы меняет высоту и скорость голоса, а каждое предложение звучит по-своему.
+const MOOD = { cheer: [0.18, 1.08], think: [-0.05, 0.9], explain: [0, 0.93], ask: [0.04, 0.97], calm: [0, 0.97] };
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+function speak(html, mood = 'calm') {
   if (!VOICE || !HAS_TTS || !HERO) return;
   try {
     speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(toSpeech(html)), v = pickVoice(HERO);
-    u.lang = 'ru-RU';
-    const exact = v && (HERO === 'f' ? FEM : MAL).test(v.name);
-    if (v) u.voice = v;
+    const v = pickVoice(HERO), exact = v && (HERO === 'f' ? FEM : MAL).test(v.name);
     // если подходящего голоса нет, один и тот же голос делаем выше для Веги и ниже для Ориона
-    u.pitch = HERO === 'f' ? (exact ? 1.1 : 1.45) : (exact ? 0.95 : 0.6);
-    u.rate = 0.95;
-    speechSynthesis.speak(u);
+    const base = HERO === 'f' ? (exact ? 1.1 : 1.45) : (exact ? 0.95 : 0.62);
+    const [mp, mr] = MOOD[mood] || MOOD.calm;
+    const parts = toSpeech(html).match(/[^.!?]+[.!?…]*/g) || [];
+    parts.forEach((txt, i) => {
+      txt = txt.trim();
+      if (!txt) return;
+      const end = txt.slice(-1), wave = [0, 0.06, -0.04, 0.03][i % 4];
+      const u = new SpeechSynthesisUtterance(txt);
+      u.lang = 'ru-RU';
+      if (v) u.voice = v;
+      // у Ориона голос меняется мягче и не уходит вверх, у Веги не становится писклявым
+      const k = HERO === 'f' ? 1 : 0.55, top = HERO === 'f' ? 1.4 : 1.1;
+      u.pitch = clamp(base + k * (mp + wave + (end === '!' ? 0.14 : end === '?' ? 0.1 : 0)), 0.5, top);
+      u.rate = clamp(mr + (end === '!' ? 0.06 : 0) + (i === 0 && mood === 'cheer' ? 0.05 : 0), 0.7, 1.3);
+      speechSynthesis.speak(u);
+    });
   } catch (e) { }
 }
-const speakTask = () => { const T = curTask(); if (T) speak(T.q); };
-const speakExplain = () => { const t = route().topic; if (t) speak(`${t.t}. Давай разберёмся! ${t.ex}`); };
+const speakTask = () => { const T = curTask(); if (T) speak(T.q, 'ask'); };
+const speakExplain = () => { const t = route().topic; if (t) speak(`${t.t}! Давай разберёмся. ${t.ex}`, 'explain'); };
 
 /* ---------- маршруты ---------- */
 function route() {
@@ -315,20 +331,22 @@ function me() {
 }
 
 /* ---------- ответы ---------- */
+const PRAISE = ['Верно! Ты молодец!', 'Правильно! Летим дальше!', 'Отлично! Так держать!', 'Ура, верно!', 'Вот это да! Правильно!', 'Супер! Ты настоящий космонавт!', 'Точно в цель! Отлично!', 'Здорово! Ещё одна звезда на нашем пути!', 'Блестяще! Так и надо!', 'Да! Ракета набирает скорость!'];
+const PRAISE_SHORT = ['Верно!', 'Правильно!', 'Отлично!', 'Точно!', 'Супер!'];
 function check(val) {
   const train = S.tab === 'train', T = curTask();
   const ok = val.trim().replace(/\s+/g, '') === T.a;
   if (ok) { beep(true); confetti(); markActive(); }
   else beep(false);
   if (train) {
-    if (ok) { S.streak++; S.fb = { ok: true, text: ['Верно! Ты молодец!', 'Правильно! Летим дальше!', 'Отлично! Так держать!', 'Ура, верно!'][Math.floor(Math.random() * 4)] }; S.done = true; }
+    if (ok) { S.streak++; S.fb = { ok: true, text: PRAISE[Math.floor(Math.random() * PRAISE.length)] }; S.done = true; }
     else { S.tries++; S.streak = 0; S.inp = ''; if (S.tries === 1) S.fb = { ok: false, text: `Почти! Подсказка: ${T.hint} Попробуй ещё раз.` }; else { S.fb = { ok: false, text: `Ответ: <b>${esc(T.a)}</b>. ${T.hint}` }; S.done = true; } }
   } else {
     if (ok) S.test.right++;
-    S.fb = ok ? { ok: true, text: 'Верно!' } : { ok: false, text: `Правильный ответ: <b>${esc(T.a)}</b>` };
+    S.fb = ok ? { ok: true, text: PRAISE_SHORT[Math.floor(Math.random() * PRAISE_SHORT.length)] } : { ok: false, text: `Правильный ответ: <b>${esc(T.a)}</b>` };
     S.done = true;
   }
-  speak(S.fb.text);
+  speak(S.fb.text, ok ? 'cheer' : 'think');
   render();
 }
 
@@ -336,7 +354,7 @@ function goNext() {
   if (S.tab === 'train') newTask();
   else {
     S.test.i++; S.fb = null; S.done = false; S.inp = '';
-    if (S.test.i >= 10) { const R = route(), n = S.test.right; const st = n >= 9 ? 3 : n >= 7 ? 2 : n >= 5 ? 1 : 0; saveStars(tid(R.g, R.topic), st); if (n >= 7) confetti(); speak(`${n} из 10. ${RESULT_WORDS[st]}`); }
+    if (S.test.i >= 10) { const R = route(), n = S.test.right; const st = n >= 9 ? 3 : n >= 7 ? 2 : n >= 5 ? 1 : 0; saveStars(tid(R.g, R.topic), st); if (n >= 7) confetti(); speak(`${n} из 10! ${RESULT_WORDS[st]}`, st >= 2 ? 'cheer' : 'calm'); }
   }
   render();
   if (S.tab === 'train' || S.test.i < 10) speakTask();
@@ -365,7 +383,7 @@ $('main').addEventListener('click', e => {
   if (!b) return;
   if (b.dataset.hero !== undefined) {
     HERO = b.dataset.hero; LS.set('hero', HERO); render();
-    if (HERO) speak(GRADE ? `Привет! Теперь с тобой полечу я, ${HERO_NAME[HERO]}!` : `Привет! Я ${HERO_NAME[HERO]}. Я космонавт Учиграда. Мы вместе полетим по планетам знаний. В каком ты классе?`);
+    if (HERO) speak(GRADE ? `Привет! Теперь с тобой полечу я, ${HERO_NAME[HERO]}!` : `Привет! Я ${HERO_NAME[HERO]}. Я космонавт Учиграда. Мы вместе полетим по планетам знаний! В каком ты классе?`, 'cheer');
     return;
   }
   if (b.dataset.grade) { GRADE = +b.dataset.grade; LS.set('grade', GRADE); if (location.hash && location.hash !== '#me') location.hash = ''; render(); return; }
@@ -375,7 +393,7 @@ $('main').addEventListener('click', e => {
   else if (b.dataset.k) key(b.dataset.k);
   else if (b.id === 'next') goNext();
   else if (b.id === 'snd') { SOUND = !SOUND; LS.set('sound', SOUND); render(); }
-  else if (b.id === 'voice') { VOICE = !VOICE; LS.set('voice', VOICE); if (!VOICE && HAS_TTS) speechSynthesis.cancel(); render(); if (VOICE) speak('Голос включён!'); }
+  else if (b.id === 'voice') { VOICE = !VOICE; LS.set('voice', VOICE); if (!VOICE && HAS_TTS) speechSynthesis.cancel(); render(); if (VOICE) speak('Ура! Голос включён!', 'cheer'); }
   else if (b.id === 'reset') { S.confirm = true; render(); }
   else if (b.id === 'resetno') { S.confirm = false; render(); }
   else if (b.id === 'resetyes') { STARS = {}; LS.set('stars', STARS); LS.set('last', ''); if (progressDoc) progressDoc.set({ stars: {} }).catch(() => { }); S.confirm = false; render(); }
