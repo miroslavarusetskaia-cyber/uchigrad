@@ -11,6 +11,7 @@ let STARS = LS.get('stars', {});
 let GRADE = LS.get('grade', 0);
 let HERO = LS.get('hero', '');
 let SOUND = LS.get('sound', true);
+let VOICE = LS.get('voice', true);
 let STREAK = LS.get('streak', { n: 0, day: '' });
 
 const dayStr = d => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
@@ -138,6 +139,42 @@ function confetti() {
   setTimeout(() => box.remove(), 1800);
 }
 
+/* ---------- голос космонавта (встроенные голоса устройства) ---------- */
+const HAS_TTS = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
+let VOICES = [];
+function loadVoices() { try { VOICES = speechSynthesis.getVoices().filter(v => /^ru/i.test(v.lang)); } catch (e) { } }
+if (HAS_TTS) { loadVoices(); try { speechSynthesis.addEventListener('voiceschanged', loadVoices); } catch (e) { } }
+const FEM = /milena|katya|katerina|alena|alyona|irina|anna|elena|svetlana|daria|darya|marina|olga|female|милена|катя|алёна|ирина|елена|светлана|дарья|ольга|женск/i;
+const MAL = /yuri|yury|pavel|dmitri|dmitry|maxim|ivan|aleksandr|alexander|male|юрий|павел|дмитрий|максим|иван|мужск/i;
+function pickVoice(sex) {
+  const want = sex === 'f' ? FEM : MAL, other = sex === 'f' ? MAL : FEM;
+  return VOICES.find(v => want.test(v.name) && !(sex === 'f' && MAL.test(v.name))) || VOICES.find(v => !other.test(v.name)) || VOICES[0] || null;
+}
+const ORDA = { 2: 'вторую', 3: 'третью', 4: 'четвёртую', 5: 'пятую', 6: 'шестую', 7: 'седьмую', 8: 'восьмую', 9: 'девятую', 10: 'десятую' };
+const ORD = { 2: 'вторая', 3: 'третья', 4: 'четвёртая', 5: 'пятая', 6: 'шестая', 7: 'седьмая', 8: 'восьмая', 9: 'девятая', 10: 'десятая' };
+function toSpeech(html) {
+  return String(html).replace(/<\/?(b|i|em|small)>/g, '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&gt;/g, ' больше ').replace(/&lt;/g, ' меньше ').replace(/&amp;/g, ' и ')
+    .replace(/[─]+/g, ' ').replace(/Найди 1\/(\d+)/g, (m, d) => 'Найди одну ' + (ORDA[d] || d)).replace(/1\/(\d+)/g, (m, d) => 'одна ' + (ORD[d] || d)).replace(/·/g, ' умножить на ').replace(/\s:\s/g, ' разделить на ').replace(/\s>\s/g, ' больше ').replace(/\s<\s/g, ' меньше ').replace(/км\/ч/g, 'километров в час').replace(/ост\./g, 'остаток')
+    .replace(/−/g, ' минус ').replace(/\+/g, ' плюс ').replace(/=\s*\?/g, ' равно сколько? ').replace(/=/g, ' равно ').replace(/(\d)\s*\?\s*(\d)/g, '$1, какой знак, $2')
+    .replace(/(^|\s)x(?=[\s,.?!]|$)/g, '$1икс').replace(/«|»/g, '').replace(/\s+/g, ' ').trim();
+}
+function speak(html) {
+  if (!VOICE || !HAS_TTS || !HERO) return;
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(toSpeech(html)), v = pickVoice(HERO);
+    u.lang = 'ru-RU';
+    const exact = v && (HERO === 'f' ? FEM : MAL).test(v.name);
+    if (v) u.voice = v;
+    // если подходящего голоса нет, один и тот же голос делаем выше для Веги и ниже для Ориона
+    u.pitch = HERO === 'f' ? (exact ? 1.1 : 1.45) : (exact ? 0.95 : 0.6);
+    u.rate = 0.95;
+    speechSynthesis.speak(u);
+  } catch (e) { }
+}
+const speakTask = () => { const T = curTask(); if (T) speak(T.q); };
+const speakExplain = () => { const t = route().topic; if (t) speak(`${t.t}. Давай разберёмся! ${t.ex}`); };
+
 /* ---------- маршруты ---------- */
 function route() {
   const h = location.hash.slice(1);
@@ -247,9 +284,10 @@ function taskView(train) {
   return `${head}<div class="q">${T.q}</div>${answer}${fb}${next}`;
 }
 
+const RESULT_WORDS = ['Ничего страшного! Загляни в тренажёр, и в следующий раз получится лучше.', 'Неплохо! Ещё немного тренировки, и будет отлично.', 'Хорошо! Почти всё получилось.', 'Ура! Ты знаешь эту тему на отлично!'];
 function testResult() {
   const n = S.test.right, st = n >= 9 ? 3 : n >= 7 ? 2 : n >= 5 ? 1 : 0, mark = n >= 9 ? 5 : n >= 7 ? 4 : n >= 5 ? 3 : 2;
-  const words = ['Ничего страшного! Загляни в тренажёр, и в следующий раз получится лучше.', 'Неплохо! Ещё немного тренировки, и будет отлично.', 'Хорошо! Почти всё получилось.', 'Ура! Ты знаешь эту тему на отлично!'];
+  const words = RESULT_WORDS;
   return `<div class="result">${hero(st ? 'cheer' : 'happy', 120)}<div class="bigst">${stars3(st)}</div><p class="score">${n} из 10</p><p>Оценка: <b>${mark}</b></p><p>${words[st]}</p>
   <div class="go"><button class="btn" data-go="test" type="button">Ещё раз</button><button class="btn alt" data-go="train" type="button">В тренажёр</button></div></div>`;
 }
@@ -270,6 +308,7 @@ function me() {
   <div class="grades small3">${[1, 2, 3].map(g => `<button type="button" class="grade${g === GRADE ? ' sel' : ''}" data-grade="${g}" aria-pressed="${g === GRADE}"><b>${g}</b><small>класс</small></button>`).join('')}</div>
   <h2>Настройки</h2>
   <button type="button" class="row" id="snd" aria-pressed="${SOUND}"><span>Звуки</span><em>${SOUND ? 'Включены' : 'Выключены'}</em></button>
+  ${HAS_TTS ? `<button type="button" class="row" id="voice" aria-pressed="${VOICE}"><span>Голос космонавта</span><em>${VOICE ? 'Включён' : 'Выключен'}</em></button>` : '<div class="row"><span>Голос космонавта</span><em>на этом устройстве нет голосов</em></div>'}
   ${S.confirm
     ? `<div class="row warn"><span>Стереть все звёзды? Это нельзя отменить.</span><span class="go"><button class="btn alt" id="resetyes" type="button">Стереть</button><button class="btn" id="resetno" type="button">Не надо</button></span></div>`
     : `<button type="button" class="row" id="reset"><span>Начать заново</span><em>стереть звёзды</em></button>`}`;
@@ -289,6 +328,7 @@ function check(val) {
     S.fb = ok ? { ok: true, text: 'Верно!' } : { ok: false, text: `Правильный ответ: <b>${esc(T.a)}</b>` };
     S.done = true;
   }
+  speak(S.fb.text);
   render();
 }
 
@@ -296,9 +336,10 @@ function goNext() {
   if (S.tab === 'train') newTask();
   else {
     S.test.i++; S.fb = null; S.done = false; S.inp = '';
-    if (S.test.i >= 10) { const R = route(), n = S.test.right; saveStars(tid(R.g, R.topic), n >= 9 ? 3 : n >= 7 ? 2 : n >= 5 ? 1 : 0); if (n >= 7) confetti(); }
+    if (S.test.i >= 10) { const R = route(), n = S.test.right; const st = n >= 9 ? 3 : n >= 7 ? 2 : n >= 5 ? 1 : 0; saveStars(tid(R.g, R.topic), st); if (n >= 7) confetti(); speak(`${n} из 10. ${RESULT_WORDS[st]}`); }
   }
   render();
+  if (S.tab === 'train' || S.test.i < 10) speakTask();
   const nx = $('next'); if (nx) nx.focus();
 }
 
@@ -316,12 +357,17 @@ function setTab(k) {
   if (k === 'train') newTask();
   if (k === 'test') startTest();
   render();
+  if (k === 'explain') speakExplain(); else speakTask();
 }
 
 $('main').addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
-  if (b.dataset.hero !== undefined) { HERO = b.dataset.hero; LS.set('hero', HERO); render(); return; }
+  if (b.dataset.hero !== undefined) {
+    HERO = b.dataset.hero; LS.set('hero', HERO); render();
+    if (HERO) speak(GRADE ? `Привет! Теперь с тобой полечу я, ${HERO_NAME[HERO]}!` : `Привет! Я ${HERO_NAME[HERO]}. Я космонавт Учиграда. Мы вместе полетим по планетам знаний. В каком ты классе?`);
+    return;
+  }
   if (b.dataset.grade) { GRADE = +b.dataset.grade; LS.set('grade', GRADE); if (location.hash && location.hash !== '#me') location.hash = ''; render(); return; }
   if (b.dataset.tab) setTab(b.dataset.tab);
   else if (b.dataset.go) setTab(b.dataset.go);
@@ -329,6 +375,7 @@ $('main').addEventListener('click', e => {
   else if (b.dataset.k) key(b.dataset.k);
   else if (b.id === 'next') goNext();
   else if (b.id === 'snd') { SOUND = !SOUND; LS.set('sound', SOUND); render(); }
+  else if (b.id === 'voice') { VOICE = !VOICE; LS.set('voice', VOICE); if (!VOICE && HAS_TTS) speechSynthesis.cancel(); render(); if (VOICE) speak('Голос включён!'); }
   else if (b.id === 'reset') { S.confirm = true; render(); }
   else if (b.id === 'resetno') { S.confirm = false; render(); }
   else if (b.id === 'resetyes') { STARS = {}; LS.set('stars', STARS); LS.set('last', ''); if (progressDoc) progressDoc.set({ stars: {} }).catch(() => { }); S.confirm = false; render(); }
@@ -343,9 +390,11 @@ addEventListener('keydown', e => {
 });
 
 addEventListener('hashchange', () => {
+  if (HAS_TTS) try { speechSynthesis.cancel(); } catch (e) { }
   S = { tab: 'explain', inp: '', streak: 0 };
   if (route().v === 'topic') LS.set('last', location.hash.slice(1));
   render(); scrollTo(0, 0);
+  if (route().v === 'topic') speakExplain();
 });
 
 const start = d => { if (d && d.h === location.hash && d.S) S = d.S; if (route().v === 'topic') LS.set('last', location.hash.slice(1)); render(); };
