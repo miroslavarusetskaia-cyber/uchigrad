@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#6a2ee8"/>
+  <rect x="146" y="146" width="250" height="250" rx="56" fill="#ff5fa2"/>
+  <rect x="116" y="116" width="250" height="250" rx="56" fill="#ffd23f"/>
+  <text x="241" y="318" text-anchor="middle" font-family="Arial Rounded MT Bold, Arial Black, Arial, sans-serif" font-weight="900" font-size="200" fill="#6a2ee8">У</text>
+</svg>
