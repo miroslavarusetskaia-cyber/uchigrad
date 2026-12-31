@@ -219,6 +219,7 @@ function route() {
   let m;
   if (h === 'games' || h === 'code' || h === 'me') return { v: h };
   if (h === 'games-stihii') return { v: 'stihii' };
+  if (h === 'games-squad') return { v: 'squad' };
   if (h === 'games-city') return { v: 'city' };
   if (h === 'games-count') return { v: 'count' };
   if (h === 'code-lab') return { v: 'lab' };
@@ -227,7 +228,7 @@ function route() {
   if ((m = h.match(new RegExp(`^g([1-3])-(${SUBJ_RE})-([a-z0-9]+)$`)))) { const t = topicById(m[2], m[1], m[3]); if (t) return { v: 'topic', g: +m[1], s: m[2], topic: t }; }
   return { v: 'home' };
 }
-const navOf = v => ({ home: 'learn', map: 'learn', topic: 'learn', stihii: 'games', count: 'games', city: 'games', level: 'code', lab: 'code' }[v] || v);
+const navOf = v => ({ home: 'learn', map: 'learn', topic: 'learn', stihii: 'games', count: 'games', city: 'games', squad: 'games', level: 'code', lab: 'code' }[v] || v);
 
 /* ---------- состояние ---------- */
 let S = { tab: 'explain', inp: '', streak: 0 };
@@ -245,6 +246,7 @@ function render() {
   const R = route();
   const onb = !GRADE || !HERO;
   document.body.classList.toggle('onb', onb);
+  SQUAD.stop();
   $('stars').innerHTML = `${star(true)}<b>${allStars()}</b>`;
   const sn = streakNow();
   $('streak').innerHTML = `${flame}<b>${sn}</b>`;
@@ -252,7 +254,8 @@ function render() {
   $('gems').innerHTML = `${gemIcon}<b>${GEMS}</b>`;
   $('gems').title = `${GEMS} ${gemsWord(GEMS)}`;
   for (const b of document.querySelectorAll('#nav a')) b.setAttribute('aria-current', b.dataset.n === navOf(R.v) ? 'page' : 'false');
-  $('main').innerHTML = onb ? onboarding() : { home, map, topic, games, code, me, stihii, count: countGame, city, level, lab }[R.v](R);
+  $('main').innerHTML = onb ? onboarding() : { home, map, topic, games, code, me, stihii, count: countGame, city, squad: () => '', level, lab }[R.v](R);
+  if (R.v === 'squad' && !onb) SQUAD.mount($('main'), { sound: () => SOUND, speak: t => speak(t), load: () => LS.get('squad', null), save: g => LS.set('squad', g), gem: () => addGems(1) });
   document.title = R.v === 'topic' ? `${R.topic.t} · Учиград` : 'Учиград';
 }
 
@@ -340,6 +343,7 @@ function testResult() {
 function games() {
   return `<div class="hi">${hero('cheer', 96)}<div><h1>Игры</h1><p class="lead">Играй и собирай кристаллы. На них в разделе «Я» покупают скафандры.</p></div></div>
   <div class="gcards">
+    <a class="gcard" href="#games-squad" style="--c:#ffd23f"><span class="gic">${CITY.foeSvg('walk')}${hero('cheer', 50)}${CITY.foeSvg('run')}</span><b>Отряд</b><small>Бегай по бесконечному заброшенному городу, строй базу, находи людей и животных. Ты командир!</small></a>
     <a class="gcard" href="#games-stihii" style="--c:#e8452c"><span class="gic">${ELEM.slice(0, 3).map(elemSvg).join('')}</span><b>Пять стихий</b><small>Наша собственная карточная игра. Сразись с роботом! За победу 5 кристаллов.</small></a>
     <a class="gcard" href="#games-count" style="--c:#ffd23f"><span class="gic big">60</span><b>Быстрый счёт</b><small>Сколько примеров решишь за минуту? Рекорд: ${BEST}. За каждые 5 верных — кристалл.</small></a>
     <a class="gcard" href="#games-city" style="--c:#8fc79a"><span class="gic">${CITY.foeSvg('walk')}${CITY.foeSvg('run')}${CITY.foeSvg('big')}</span><b>Тихий город</b><small>Большая история: выживай среди зомби, спасай людей и раскрой тайну города. Открыто концовок: ${CITY_ENDS.length} из ${Object.keys(CITY.ENDS).length}.</small></a>

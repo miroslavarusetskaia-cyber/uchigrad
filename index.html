@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Учиград</title>
-<meta name="claude:search" content="Учиград — космическое учебное приложение для младших школьников. Математика (Моро и Петерсон), русский язык, окружающий мир, литературное чтение и английский для 1–3 классов по российской программе; темы показаны планетами на карте галактики, в каждой есть объяснение, тренажёр и проверочная со звёздами. Помогает космонавт на выбор: девочка Вега или мальчик Орион, за правильные ответы конфетти и кристаллы, на которые покупают скафандры. Есть игры (карточная «Пять стихий» против робота , «Быстрый счёт» и сюжетная игра на выживание «Тихий город»), уроки программирования с ракетой на поле и Мастерская для своего кода на JavaScript. Похоже на Duolingo или Учи.ру в стиле космоса.">
+<meta name="claude:search" content="Учиград — космическое учебное приложение для младших школьников. Математика (Моро и Петерсон), русский язык, окружающий мир, литературное чтение и английский для 1–3 классов по российской программе; темы показаны планетами на карте галактики, в каждой есть объяснение, тренажёр и проверочная со звёздами. Помогает космонавт на выбор: девочка Вега или мальчик Орион, за правильные ответы конфетти и кристаллы, на которые покупают скафандры. Есть игры («Отряд» про выживание в бесконечном заброшенном городе с базой и командой, карточная «Пять стихий» против робота , «Быстрый счёт» и сюжетная игра на выживание «Тихий город»), уроки программирования с ракетой на поле и Мастерская для своего кода на JavaScript. Похоже на Duolingo или Учи.ру в стиле космоса.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/icon-192.png">
@@ -267,6 +267,28 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
 .cfoe .zomb{width:100%;height:auto;animation:sway 2.4s ease-in-out infinite}.cfoe .zomb.hurt{animation:hurt .35s}
 .cfoe small{font-weight:800;color:var(--soft)}.cfoe .heavy{color:var(--y)}.cfoe .yawn{color:#7bd389}
 @keyframes sway{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}@keyframes hurt{30%{transform:translateX(12px) rotate(8deg);filter:brightness(2)}}
+/* «Отряд» */
+body.insq{overflow:hidden}
+#sq{position:fixed;inset:0;z-index:20;background:#140b3a;user-select:none;-webkit-user-select:none;touch-action:none;font-size:15px}
+#sq canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#sq [hidden]{display:none!important}
+#sq button{font:800 15px/1.2 Nunito,system-ui,sans-serif;color:#fff;border:2px solid rgba(255,255,255,.18);background:rgba(30,18,80,.88);border-radius:14px;padding:8px 12px;min-height:46px;cursor:pointer;text-align:left}
+#sq button small{display:block;font-weight:700;font-size:12.5px;color:var(--soft)}#sq button.on{border-color:var(--y);background:#4a2fa8}#sq button:disabled{opacity:.5;cursor:default}
+.sqtop{position:absolute;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top,0px));display:flex;gap:8px;align-items:flex-start;pointer-events:none}
+.sqx{pointer-events:auto;flex:none;width:44px;height:44px;display:grid;place-items:center;border-radius:14px;background:rgba(30,18,80,.88);font-weight:900}
+.sqhud{display:flex;flex-wrap:wrap;gap:3px 12px;background:rgba(20,11,58,.8);border-radius:14px;padding:7px 12px;font-weight:700;font-size:14px;color:var(--soft)}.sqhud b{color:#fff}
+.sqhud .bars{display:flex;gap:6px;align-items:center}.sqhud i,.sqheart{display:block;width:72px;height:10px;border-radius:9px;background:rgba(255,255,255,.2);overflow:hidden}.sqhud u,.sqheart u{display:block;height:100%;background:var(--p)}.sqheart{width:100%;margin-bottom:12px}
+.sqmsg{position:absolute;left:12px;right:12px;top:calc(92px + env(safe-area-inset-top,0px));display:grid;justify-items:center;gap:6px;pointer-events:none}.sqmsg p{margin:0;background:rgba(20,11,58,.88);border-radius:12px;padding:8px 14px;font-weight:800;max-width:480px;text-align:center}
+.sqstick{display:none;position:absolute;width:96px;height:96px;margin:-48px;border-radius:50%;border:3px solid rgba(255,255,255,.35);pointer-events:none}.sqstick i{position:absolute;inset:24px;border-radius:50%;background:rgba(255,255,255,.5)}
+.sqbtns{position:absolute;right:14px;bottom:calc(78px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:flex-end;gap:12px}
+#sq .hit{width:84px;height:84px;border-radius:50%;background:var(--p);text-align:center;touch-action:none}#sq .use{background:var(--y);color:var(--cink);border:0;min-height:52px}
+.sqmenu{position:absolute;left:8px;right:8px;bottom:calc(10px + env(safe-area-inset-bottom,0px));display:flex;gap:6px;justify-content:center}#sq .sqmenu button{flex:0 1 130px;text-align:center;padding:8px 4px}
+.sqbuild{position:absolute;left:0;right:0;bottom:0;display:flex;gap:6px;overflow-x:auto;padding:10px 10px calc(10px + env(safe-area-inset-bottom,0px));background:rgba(20,11,58,.92);touch-action:pan-x}#sq .sqbuild button{flex:none}
+#sq.building .sqmenu,#sq.building .sqbtns{display:none}
+.sqpanel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,calc(100% - 20px));max-height:calc(100% - 24px);overflow-y:auto;background:#22125e;border:2px solid rgba(255,255,255,.18);border-radius:24px;padding:18px;touch-action:pan-y;font-size:16px}
+.sqpanel h2{margin:0 0 6px}.sqpanel h3{margin:14px 0 8px}.sqpanel p{margin:6px 0 10px}.sqgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.sqbeds{display:flex;flex-wrap:wrap;gap:6px}
+.sqsay{background:#f1ecff;color:var(--cink);border-radius:14px;padding:10px 14px;font-weight:700}#sq .sqclose{display:block;width:100%;margin-top:14px;text-align:center;background:#6a2ee8}#sq form .btn{background:#6a2ee8;width:100%;text-align:center;margin-top:8px}#sq .sqclose.dim{background:none}
+#sqname{display:block;width:100%;min-height:48px;margin:6px 0 10px;border-radius:14px;border:0;padding:0 14px;font:800 18px Nunito,sans-serif;background:#fff;color:var(--cink);user-select:text;-webkit-user-select:text}.sqsex{display:flex;gap:18px;font-weight:800}.sqsex label{min-height:44px;display:flex;align-items:center;gap:6px}
 </style>
 </head>
 <body>
@@ -292,6 +314,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
 <script src="eng.js"></script>
 <script src="fun.js"></script>
 <script src="city.js"></script>
+<script src="squad.js"></script>
 <script src="app.js"></script>
 <script>if ('serviceWorker' in navigator && !/claude\.ai|claudeusercontent/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </body>
