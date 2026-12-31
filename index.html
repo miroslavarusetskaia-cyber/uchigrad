@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Учиград</title>
-<meta name="claude:search" content="Учиград — космическое учебное приложение для младших школьников. Математика (Моро и Петерсон), русский язык, окружающий мир, литературное чтение и английский для 1–3 классов по российской программе; темы показаны планетами на карте галактики, в каждой есть объяснение, тренажёр и проверочная со звёздами. Помогает космонавт на выбор: девочка Вега или мальчик Орион, за правильные ответы конфетти и кристаллы, на которые покупают скафандры. Есть игры (карточная «Пять стихий» против робота и «Быстрый счёт»), уроки программирования с ракетой на поле и Мастерская для своего кода на JavaScript. Похоже на Duolingo или Учи.ру в стиле космоса.">
+<meta name="claude:search" content="Учиград — космическое учебное приложение для младших школьников. Математика (Моро и Петерсон), русский язык, окружающий мир, литературное чтение и английский для 1–3 классов по российской программе; темы показаны планетами на карте галактики, в каждой есть объяснение, тренажёр и проверочная со звёздами. Помогает космонавт на выбор: девочка Вега или мальчик Орион, за правильные ответы конфетти и кристаллы, на которые покупают скафандры. Есть игры (карточная «Пять стихий» против робота , «Быстрый счёт» и сюжетная игра на выживание «Тихий город»), уроки программирования с ракетой на поле и Мастерская для своего кода на JavaScript. Похоже на Duolingo или Учи.ру в стиле космоса.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/icon-192.png">
@@ -237,6 +237,36 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
 .item.sel{outline:3px solid var(--y)}.item small{color:var(--soft);font-weight:800;min-height:40px;display:grid;place-items:center}
 .item .btn{min-height:40px;padding:0 14px;font-size:15px;display:inline-flex;align-items:center;gap:4px}
 .col{font:900 26px/1.3 ui-monospace,Menlo,monospace;background:rgba(255,210,63,.25);border-radius:14px;padding:12px 20px;display:inline-block}
+/* «Тихий город» */
+.cbox{background:var(--glass);border-radius:24px;padding:clamp(12px,3vw,24px);overflow:hidden}
+.csky{display:block;width:100%;height:auto;aspect-ratio:400/130;border-radius:16px;margin-bottom:12px}
+.blink{animation:blink 1.6s infinite}@keyframes blink{50%{opacity:.15}}
+.shamble{animation:shamble 14s ease-in-out infinite alternate}@keyframes shamble{to{transform:translateX(170px)}}
+.chud{display:grid;gap:8px;background:rgba(0,0,0,.25);border-radius:16px;padding:10px 14px;font-weight:700;font-size:15px}
+.cres{display:flex;flex-wrap:wrap;gap:4px 16px;color:var(--soft)}.cres b,.chp b{color:#fff}
+.hpb{display:block;height:10px;border-radius:9px;background:rgba(255,255,255,.18);overflow:hidden;width:100%}.hpb i{display:block;height:100%;border-radius:9px}
+.cstory{font-size:19px;line-height:1.55;margin:16px 0;max-width:62ch}
+.cgoal{background:rgba(255,210,63,.14);border-radius:14px;padding:10px 14px;margin:12px 0 0}
+.cbox .gemwin{color:var(--cy)}
+.cbox h2{margin:20px 0 8px}
+.cmap{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
+.cplace{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 8px;border-radius:18px;border:2px solid transparent;background:var(--glass2);color:var(--ink);cursor:pointer;font-size:16px}
+.cplace svg{width:80px;height:60px}.cplace small,.cbtn small,.cman small{color:var(--soft);font-weight:700;font-size:13px}
+.cplace:not(:disabled):hover,.cbtn:not(:disabled):hover,.cman:hover{border-color:var(--y)}
+.cplace:disabled,.cbtn:disabled{opacity:.5;cursor:default}.cplace.shut svg{filter:grayscale(1)}
+.cnew{position:absolute;right:8px;top:8px;width:24px;height:24px;border-radius:50%;background:var(--p);font-style:normal;font-weight:900;display:grid;place-items:center}
+.cacts{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}.cacts.one{grid-template-columns:minmax(0,1fr)}
+.cbtn{display:flex;flex-direction:column;justify-content:center;gap:2px;min-height:58px;padding:8px 14px;border-radius:16px;border:2px solid transparent;background:var(--glass2);color:var(--ink);font-size:17px;text-align:left;cursor:pointer}
+.cbtn.main{background:var(--p)}.cbtn.main small{color:#fff}.cbtn.warn{background:rgba(255,95,162,.3)}
+.cppl{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.cman{display:flex;align-items:center;gap:10px;padding:8px;border-radius:16px;border:2px solid transparent;background:var(--glass2);color:var(--ink);font-size:15px;text-align:left;cursor:pointer}
+.cman svg{width:52px;height:52px;flex:none}.cman b,.cman small{display:block}
+.cscene{display:flex;align-items:center;gap:14px;margin-top:14px}.cscene svg{width:96px;height:72px}.cscene h2{margin:0}
+.cfoes{display:flex;justify-content:center;gap:12px;margin-top:14px;padding:14px 8px;border-radius:16px;background:linear-gradient(#0c0727,#2b1d5e)}
+.cfoe{flex:0 1 130px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;font-size:14px;opacity:.75}.cfoe.first{flex-basis:170px;opacity:1}
+.cfoe .zomb{width:100%;height:auto;animation:sway 2.4s ease-in-out infinite}.cfoe .zomb.hurt{animation:hurt .35s}
+.cfoe small{font-weight:800;color:var(--soft)}.cfoe .heavy{color:var(--y)}.cfoe .yawn{color:#7bd389}
+@keyframes sway{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}@keyframes hurt{30%{transform:translateX(12px) rotate(8deg);filter:brightness(2)}}
 </style>
 </head>
 <body>
@@ -261,6 +291,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
 <script src="read.js"></script>
 <script src="eng.js"></script>
 <script src="fun.js"></script>
+<script src="city.js"></script>
 <script src="app.js"></script>
 <script>if ('serviceWorker' in navigator && !/claude\.ai|claudeusercontent/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </body>

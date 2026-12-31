@@ -15,6 +15,7 @@ let VOICE = LS.get('voice', true);
 let STREAK = LS.get('streak', { n: 0, day: '' });
 let GEMS = LS.get('gems', 0), SUIT = LS.get('suit', 'classic'), OWNED = LS.get('suits', ['classic']);
 let CODE_DONE = LS.get('code', []), BEST = LS.get('best', 0), LAB = LS.get('lab', LAB_EXAMPLES[2].code);
+let CITYG = LS.get('city', null), CITY_ENDS = LS.get('cityends', []);
 function addGems(n) { if (!n) return; GEMS += n; LS.set('gems', GEMS); }
 const gemsWord = n => plural(n, ['кристалл', 'кристалла', 'кристаллов']);
 
@@ -218,6 +219,7 @@ function route() {
   let m;
   if (h === 'games' || h === 'code' || h === 'me') return { v: h };
   if (h === 'games-stihii') return { v: 'stihii' };
+  if (h === 'games-city') return { v: 'city' };
   if (h === 'games-count') return { v: 'count' };
   if (h === 'code-lab') return { v: 'lab' };
   if ((m = h.match(/^code-(\d+)$/)) && LEVELS[m[1] - 1]) return { v: 'level', n: m[1] - 1 };
@@ -225,7 +227,7 @@ function route() {
   if ((m = h.match(new RegExp(`^g([1-3])-(${SUBJ_RE})-([a-z0-9]+)$`)))) { const t = topicById(m[2], m[1], m[3]); if (t) return { v: 'topic', g: +m[1], s: m[2], topic: t }; }
   return { v: 'home' };
 }
-const navOf = v => ({ home: 'learn', map: 'learn', topic: 'learn', stihii: 'games', count: 'games', level: 'code', lab: 'code' }[v] || v);
+const navOf = v => ({ home: 'learn', map: 'learn', topic: 'learn', stihii: 'games', count: 'games', city: 'games', level: 'code', lab: 'code' }[v] || v);
 
 /* ---------- состояние ---------- */
 let S = { tab: 'explain', inp: '', streak: 0 };
@@ -250,7 +252,7 @@ function render() {
   $('gems').innerHTML = `${gemIcon}<b>${GEMS}</b>`;
   $('gems').title = `${GEMS} ${gemsWord(GEMS)}`;
   for (const b of document.querySelectorAll('#nav a')) b.setAttribute('aria-current', b.dataset.n === navOf(R.v) ? 'page' : 'false');
-  $('main').innerHTML = onb ? onboarding() : { home, map, topic, games, code, me, stihii, count: countGame, level, lab }[R.v](R);
+  $('main').innerHTML = onb ? onboarding() : { home, map, topic, games, code, me, stihii, count: countGame, city, level, lab }[R.v](R);
   document.title = R.v === 'topic' ? `${R.topic.t} · Учиград` : 'Учиград';
 }
 
@@ -340,6 +342,7 @@ function games() {
   <div class="gcards">
     <a class="gcard" href="#games-stihii" style="--c:#e8452c"><span class="gic">${ELEM.slice(0, 3).map(elemSvg).join('')}</span><b>Пять стихий</b><small>Наша собственная карточная игра. Сразись с роботом! За победу 5 кристаллов.</small></a>
     <a class="gcard" href="#games-count" style="--c:#ffd23f"><span class="gic big">60</span><b>Быстрый счёт</b><small>Сколько примеров решишь за минуту? Рекорд: ${BEST}. За каждые 5 верных — кристалл.</small></a>
+    <a class="gcard" href="#games-city" style="--c:#8fc79a"><span class="gic">${CITY.foeSvg('walk')}${CITY.foeSvg('run')}${CITY.foeSvg('big')}</span><b>Тихий город</b><small>Большая история: выживай среди зомби, спасай людей и раскрой тайну города. Открыто концовок: ${CITY_ENDS.length} из ${Object.keys(CITY.ENDS).length}.</small></a>
   </div>`;
 }
 function stihii() {
@@ -369,6 +372,24 @@ function playElem(k) {
     speak(res === 'win' ? `Победа! Робот повержен со счётом ${G.s[0]} ${G.s[1]}!` : res === 'draw' ? 'Ничья! Вы с роботом равны.' : 'Робот выиграл. Ничего, в следующий раз получится!', res === 'lose' ? 'calm' : 'cheer');
   }
   render();
+}
+
+/* «Тихий город»: правила и рисунки в city.js, игра сохраняется после каждого хода */
+function city() { return CITY.view(CITYG || (CITYG = CITY.fresh()), CITY_ENDS); }
+function playCity(a) {
+  const was = CITYG.mode;
+  if (a === 'new') CITYG = CITY.fresh();
+  else if (!CITY.act(CITYG, a)) return;
+  const C = CITYG;
+  if (C.mode === 'end' && was !== 'end') {
+    const first = !CITY_ENDS.includes(C.end);
+    if (first) { CITY_ENDS.push(C.end); LS.set('cityends', CITY_ENDS); }
+    C.prize = first ? 15 : 3; addGems(C.prize); confetti();
+  }
+  LS.set('city', C);
+  if (a === 'hit') beep(true); else if (C.mode === 'lose') beep(false);
+  render();
+  if (C.mode !== was || C.mode === 'msg') { scrollTo(0, 0); const t = CITY.voice(C); if (t) speak(t, C.mode === 'end' ? 'cheer' : 'explain'); else if (HAS_TTS) speechSynthesis.cancel(); }
 }
 
 let TIMER = 0;
@@ -583,6 +604,7 @@ $('main').addEventListener('click', e => {
   if (b.dataset.el) { playElem(b.dataset.el); return; }
   if (b.id === 'gnew') { S.G = stihiiNew(); render(); return; }
   if (b.id === 'cgo') { startCount(); speak('Поехали!', 'cheer'); return; }
+  if (b.dataset.city) { playCity(b.dataset.city); return; }
   if (b.dataset.cg) { answerCount(b.dataset.cg); return; }
   if (b.dataset.mv) { editProg(b.dataset.mv); return; }
   if (b.id === 'del' || b.id === 'clr') { editProg(b.id); return; }
